@@ -550,8 +550,33 @@ public:
    * command with a cancellation. False when neither is, in which case the
    * caller must retry: a command deferred now would wait for its deadline.
    */
+  // True when the node at index is in backoff and restart_timer_ already fires no later than the
+  // end of it, so connect_session() would only return false. Takes both mutexes shared.
+  auto in_armed_backoff(std::size_t index) -> bool
+  {
+    const std::shared_lock config_lock(config_mutex_);
+    const std::shared_lock sessions_lock(sessions_mutex_);
+    if (!config_ || closed_ || index >= config_->nodes.size()) {
+      return false;
+    }
+    const auto& node = config_->nodes[index];
+    const auto& hostname = node.hostname_for(origin_.options().network);
+    auto port = node.port_or(
+      origin_.options().network, service_type::key_value, origin_.options().enable_tls, 0);
+    if (port == 0) {
+      return false;
+    }
+    const auto now = std::chrono::steady_clock::now();
+    const auto not_before = reconnect_schedule_.not_before(fmt::format("{}:{}", hostname, port));
+    const auto expiry = restart_timer_.expiry();
+    return not_before > now && expiry > now && expiry <= not_before;
+  }
+
   [[nodiscard]] auto connect_session(std::size_t index) -> bool
   {
+    if (in_armed_backoff(index)) {
+      return false;
+    }
     const std::scoped_lock lock(config_mutex_, sessions_mutex_);
     if (!config_) {
       return false;
