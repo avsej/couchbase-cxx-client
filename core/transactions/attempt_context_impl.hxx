@@ -211,43 +211,56 @@ private:
     }
   }
 
+  void complete_op_with_error_ptr(const VoidCallback& cb, std::exception_ptr err)
+  {
+    try {
+      op_list_.decrement_in_flight();
+      cb(std::move(err));
+      op_list_.decrement_ops();
+    } catch (...) {
+      handle_err_from_callback(std::current_exception());
+    }
+  }
+
+  template<typename Ret>
+  void complete_op_with_error_ptr(std::function<void(std::exception_ptr, std::optional<Ret>)> cb,
+                                  std::exception_ptr err)
+  {
+    try {
+      op_list_.decrement_in_flight();
+      cb(std::move(err), std::optional<Ret>());
+      op_list_.decrement_ops();
+    } catch (...) {
+      handle_err_from_callback(std::current_exception());
+    }
+  }
+
   template<typename ErrorHandler,
            typename ExceptionType,
-           typename std::enable_if_t<!std::is_same_v<ExceptionType, std::exception_ptr>, int> = 0>
+           typename std::
+             enable_if_t<!std::is_same_v<std::decay_t<ExceptionType>, std::exception_ptr>, int> = 0>
   void op_completed_with_error(ErrorHandler&& cb, ExceptionType&& err)
   {
-    return op_completed_with_error(std::forward<ErrorHandler>(cb),
-                                   std::make_exception_ptr(std::forward<ExceptionType>(err)));
+    if constexpr (std::is_base_of_v<transaction_operation_failed, std::decay_t<ExceptionType>>) {
+      errors_.push_back(err);
+    }
+    complete_op_with_error_ptr(std::forward<ErrorHandler>(cb),
+                               std::make_exception_ptr(std::forward<ExceptionType>(err)));
   }
 
   void op_completed_with_error(const VoidCallback& cb, const std::exception_ptr& err);
 
   template<typename Ret>
   void op_completed_with_error(std::function<void(std::exception_ptr, std::optional<Ret>)> cb,
-                               std::exception_ptr&& err)
+                               const std::exception_ptr& err)
   {
     try {
       std::rethrow_exception(err);
     } catch (const transaction_operation_failed& e) {
-      // if this is a transaction_operation_failed, we need to cache it before
-      // moving on...
       errors_.push_back(e);
-      try {
-        op_list_.decrement_in_flight();
-        cb(std::current_exception(), std::optional<Ret>());
-        op_list_.decrement_ops();
-      } catch (...) {
-        handle_err_from_callback(std::current_exception());
-      }
     } catch (...) {
-      try {
-        op_list_.decrement_in_flight();
-        cb(std::current_exception(), std::optional<Ret>());
-        op_list_.decrement_ops();
-      } catch (...) {
-        handle_err_from_callback(std::current_exception());
-      }
     }
+    complete_op_with_error_ptr(std::move(cb), err);
   }
 
   template<typename Ret>
@@ -256,7 +269,7 @@ private:
     std::exception_ptr err)
   {
     try {
-      cb(err, std::optional<Ret>());
+      cb(std::move(err), std::optional<Ret>());
     } catch (...) {
       // eat it.
     }
@@ -271,20 +284,12 @@ private:
     }
   }
 
+  // Register an async operation in op_list_ and reject early if commit/rollback has blocked new ops
+  // or a prior operation failed. On false, cb has already been invoked with the error.
   template<typename Handler>
-  void cache_error_async(Handler&& cb, std::function<void()> func)
+  [[nodiscard]] auto begin_op(Handler& cb) -> bool
   {
-    try {
-      op_list_.increment_ops();
-      existing_error();
-      return func();
-    } catch (const async_operation_conflict& e) {
-      CB_ATTEMPT_CTX_LOG_ERROR(this,
-                               "Attempted to perform txn operation after "
-                               "commit/rollback started: {}",
-                               e.what());
-      // you cannot call op_completed_with_error, as it tries to decrement
-      // the op count, however it didn't successfully increment it, so...
+    if (!op_list_.try_increment_ops()) {
       auto err = transaction_operation_failed(FAIL_OTHER, "async operation conflict");
       switch (state()) {
         case attempt_state::ABORTED:
@@ -296,59 +301,52 @@ private:
           err.cause(TRANSACTION_ALREADY_COMMITTED);
           break;
         default:
-          // Ops are only blocked once commit or rollback has begun (wait_and_block_ops), but the
-          // attempt state is published later -- and the empty-commit fast path never reaches
-          // COMMITTED at all. So a racing op can land here with the state still PENDING: report it
-          // as a concurrent operation rather than an opaque unknown cause.
+          // Ops are blocked once commit or rollback has begun (wait_and_block_ops), before the
+          // attempt state is published, and the empty-commit fast path never reaches COMMITTED.
+          // Report a racing op arriving while state is still PENDING as a concurrent operation.
           err.cause(CONCURRENT_OPERATIONS_DETECTED_ON_SAME_DOCUMENT);
+          break;
       }
-      op_completed_with_error_no_cache(std::forward<Handler>(cb), std::make_exception_ptr(err));
-    } catch (const transaction_operation_failed& e) {
-      // thrown only from call_func when previous error exists, so eat it,
-      // unless it has PREVIOUS_OP_FAILED or FEATURE_NOT_AVAILABLE_EXCEPTION
-      // cause
-      if (e.cause() == PREVIOUS_OPERATION_FAILED || e.cause() == FEATURE_NOT_AVAILABLE_EXCEPTION) {
-        op_completed_with_error(cb, e);
-      }
-    } catch (const op_exception& e) {
-      op_completed_with_error(cb, e);
-    } catch (const std::exception& e) {
-      op_completed_with_error(cb, transaction_operation_failed(FAIL_OTHER, e.what()));
+      op_completed_with_error_no_cache(std::move(cb), std::make_exception_ptr(err));
+      return false;
     }
+    if (auto prev = errors_.merge_error(PREVIOUS_OPERATION_FAILED); prev) {
+      op_completed_with_error(std::move(cb), std::move(*prev));
+      return false;
+    }
+    return true;
   }
 
-  // Exception boundary for continuations resumed after cache_error_async() has returned (for
-  // example after waiting in op_list_.get_mode() or op_list_.set_query_mode()). The operation is
-  // already counted in op_list_, so this retains single-shot ownership of cb and routes any thrown
-  // exception through op_completed_with_error() without incrementing op_list_ again.
+  // Exception boundary for continuations resumed after begin_op() has counted the operation (for
+  // example after waiting in op_list_.get_mode() or op_list_.set_query_mode()). Holds cb on the
+  // stack and passes it by reference so any exception thrown before cb is moved out routes through
+  // op_completed_with_error() without heap allocation.
   template<typename Handler, typename Func>
   void run_op_continuation(Handler&& cb, Func&& func)
   {
-    using handler_t = std::decay_t<Handler>;
-    auto shared_cb = std::make_shared<handler_t>(std::forward<Handler>(cb));
-    handler_t guarded_cb = [shared_cb](auto&&... args) mutable {
-      if (auto target = std::exchange(*shared_cb, {}); target) {
-        target(std::forward<decltype(args)>(args)...);
-      }
-    };
+    auto local_cb = std::forward<Handler>(cb);
     try {
-      std::forward<Func>(func)(std::move(guarded_cb));
+      std::forward<Func>(func)(local_cb);
     } catch (const transaction_operation_failed& e) {
-      if (auto target = std::exchange(*shared_cb, {}); target) {
-        op_completed_with_error(std::move(target), e);
+      assert(local_cb && "continuation threw after moving callback");
+      if (local_cb) {
+        op_completed_with_error(std::move(local_cb), e);
       }
     } catch (const op_exception& e) {
-      if (auto target = std::exchange(*shared_cb, {}); target) {
-        op_completed_with_error(std::move(target), e);
+      assert(local_cb && "continuation threw after moving callback");
+      if (local_cb) {
+        op_completed_with_error(std::move(local_cb), e);
       }
     } catch (const std::exception& e) {
-      if (auto target = std::exchange(*shared_cb, {}); target) {
-        op_completed_with_error(std::move(target),
+      assert(local_cb && "continuation threw after moving callback");
+      if (local_cb) {
+        op_completed_with_error(std::move(local_cb),
                                 transaction_operation_failed(FAIL_OTHER, e.what()));
       }
     } catch (...) {
-      if (auto target = std::exchange(*shared_cb, {}); target) {
-        op_completed_with_error(std::move(target),
+      assert(local_cb && "continuation threw after moving callback");
+      if (local_cb) {
+        op_completed_with_error(std::move(local_cb),
                                 transaction_operation_failed(FAIL_OTHER, "unexpected error"));
       }
     }
@@ -361,8 +359,8 @@ private:
                        cb = std::forward<Handler>(cb),
                        func = std::forward<Func>(func)](attempt_mode mode) mutable {
       self->run_op_continuation(
-        std::move(cb), [mode = std::move(mode), func = std::move(func)](auto&& guarded_cb) mutable {
-          func(std::move(mode), std::move(guarded_cb));
+        std::move(cb), [mode = std::move(mode), func = std::move(func)](auto& local_cb) mutable {
+          func(std::move(mode), local_cb);
         });
     });
   }
