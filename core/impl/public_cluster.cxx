@@ -1056,13 +1056,8 @@ cluster::connect(const std::string& connection_string,
                  const cluster_options& options,
                  cluster_connect_handler&& handler)
 {
-  // Not through core::cluster_options: notify_fork(child) also opens the core, possibly before the
-  // child has installed its logger.
-  core::logger::warn_if_logging_disabled(
-    "couchbase-cxx-client: SDK logging is not enabled. Couchbase Support can diagnose issues more "
-    "easily with SDK logs. Call couchbase::logger::initialize_console_logger() or "
-    "initialize_file_logger() before cluster::connect(). See "
-    "https://docs.couchbase.com/cxx-sdk/current/howtos/collecting-information-and-logging.html");
+  // Not in core::cluster: the wrappers open the core and install loggers of their own.
+  core::logger::install_default_logger();
 
   // Spawn new thread for connection to ensure that cluster_impl pointer will
   // not be deallocated in IO thread in case of error.

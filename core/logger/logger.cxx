@@ -32,6 +32,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cctype>
 #include <chrono>
 #include <cstdio>
 #include <memory>
@@ -137,6 +138,13 @@ std::atomic_int log_callback_version{ 0 };
 // log_callback.
 std::atomic<bool> log_callback_present{ false };
 
+// Whether file_logger is the one install_default_logger() created. Guarded by file_logger_mutex.
+bool file_logger_is_default{ false };
+
+// The last level passed to set_log_levels(), which install_default_logger() uses. Guarded by
+// registry_mutex().
+std::optional<couchbase::core::logger::level> application_level{};
+
 // Weak, so a thread that stops logging does not keep a replaced logger and its files open.
 thread_local std::weak_ptr<spdlog::logger> cached_file_logger{};
 thread_local int cached_file_logger_version{ -1 };
@@ -166,16 +174,25 @@ get_custom_callback() -> std::shared_ptr<couchbase::core::logger::log_callback>
 }
 
 void
+construct_exit_drain();
+
+void
 update_callback_logger(const std::shared_ptr<couchbase::core::logger::log_callback>& new_callback)
 {
-  const std::scoped_lock lock(log_callback_mutex);
+  std::shared_ptr<spdlog::logger> replaced{};
+  const std::scoped_lock lock(registry_mutex(), file_logger_mutex, log_callback_mutex);
+  // A callback replaces the default logger, so its lines do not also go to stderr.
+  if (new_callback != nullptr && file_logger_is_default) {
+    construct_exit_drain();
+    spdlog::drop(file_logger_name);
+    replaced = std::move(file_logger);
+    file_logger_is_default = false;
+    ++file_logger_version;
+  }
   log_callback = new_callback;
   log_callback_present.store(new_callback != nullptr, std::memory_order_relaxed);
   ++log_callback_version;
 }
-
-void
-construct_exit_drain();
 
 void
 update_file_logger(std::shared_ptr<spdlog::logger> new_logger)
@@ -187,6 +204,7 @@ update_file_logger(std::shared_ptr<spdlog::logger> new_logger)
     spdlog::drop(file_logger_name);
     replaced = std::move(file_logger);
     file_logger = std::move(new_logger);
+    file_logger_is_default = false;
     if (file_logger != nullptr) {
       spdlog::register_logger(file_logger);
     }
@@ -214,6 +232,20 @@ update_protocol_logger(std::shared_ptr<spdlog::logger> new_logger)
 }
 
 std::atomic<bool> periodic_flusher_started{ false };
+
+// A write to a pipe without a reader raises SIGPIPE, and a write to a full one blocks. Output the
+// application did not ask for is dropped instead.
+auto
+stderr_takes_output() -> bool
+{
+#ifndef _WIN32
+  pollfd stderr_state{ STDERR_FILENO, POLLOUT, 0 };
+  if (poll(&stderr_state, 1, 0) == 0 || (stderr_state.revents & (POLLERR | POLLHUP)) != 0) {
+    return false;
+  }
+#endif
+  return true;
+}
 
 // Set once the warning has been written or suppressed.
 std::atomic<bool> logging_disabled_warning_done{ false };
@@ -274,6 +306,7 @@ abandon_inherited_loggers()
     inherited->push_back(file_logger);
     file_logger.reset();
   }
+  file_logger_is_default = false;
   ++file_logger_version;
   periodic_flusher_started = false;
 }
@@ -476,14 +509,9 @@ warn_if_logging_disabled(std::string_view message)
   if (is_initialized() || has_custom_callback() || logging_disabled_warning_done.exchange(true)) {
     return;
   }
-#ifndef _WIN32
-  // A write to a pipe without a reader raises SIGPIPE, and a write to a full one blocks. The
-  // warning is dropped instead, because the application did not ask for this output.
-  pollfd stderr_state{ STDERR_FILENO, POLLOUT, 0 };
-  if (poll(&stderr_state, 1, 0) == 0 || (stderr_state.revents & (POLLERR | POLLHUP)) != 0) {
+  if (!stderr_takes_output()) {
     return;
   }
-#endif
   const auto line = fmt::format("{}\n", message);
   std::fputs(line.c_str(), stderr);
 }
@@ -744,6 +772,7 @@ reset()
   update_file_logger(nullptr);
 
   const std::scoped_lock lock(registry_mutex());
+  application_level.reset();
   construct_exit_drain();
   spdlog::drop(protocol_logger_name);
   update_protocol_logger(nullptr);
@@ -760,15 +789,59 @@ create_blackhole_logger()
   update_file_logger(new_logger);
 }
 
-void
-create_console_logger()
+namespace
+{
+auto
+make_console_logger() -> std::shared_ptr<spdlog::logger>
 {
   auto stderrsink = std::make_shared<spdlog::sinks::stderr_color_sink_mt>();
   auto new_logger = std::make_shared<spdlog::logger>(file_logger_name, stderrsink);
   new_logger->set_level(spdlog::level::info);
   new_logger->set_formatter(make_formatter());
   new_logger->set_error_handler(report_logger_error);
-  update_file_logger(new_logger);
+  return new_logger;
+}
+} // namespace
+
+void
+create_console_logger()
+{
+  update_file_logger(make_console_logger());
+}
+
+void
+install_default_logger()
+{
+  if (!stderr_takes_output()) {
+    return;
+  }
+  auto lvl = level::info;
+  if (auto value = spdlog::details::os::getenv("COUCHBASE_CXX_CLIENT_LOG_LEVEL"); !value.empty()) {
+    std::transform(value.begin(), value.end(), value.begin(), [](unsigned char c) {
+      return static_cast<char>(std::tolower(c));
+    });
+    lvl = level_from_str(value);
+    // level_from_str() answers off for a name it does not know
+    if (lvl == level::off && value != "off") {
+      lvl = level::info;
+    }
+  }
+  auto new_logger = make_console_logger();
+  const std::scoped_lock lock(registry_mutex(), file_logger_mutex);
+  if (file_logger != nullptr || log_callback_present.load(std::memory_order_relaxed)) {
+    return;
+  }
+  lvl = application_level.value_or(lvl);
+  if (lvl == level::off) {
+    return;
+  }
+  new_logger->set_level(translate_level(lvl));
+  construct_exit_drain();
+  spdlog::drop(file_logger_name);
+  file_logger = std::move(new_logger);
+  file_logger_is_default = true;
+  spdlog::register_logger(file_logger);
+  ++file_logger_version;
 }
 
 void
@@ -846,6 +919,7 @@ set_log_levels(level lvl)
 {
   auto level = translate_level(lvl);
   std::unique_lock lock(registry_mutex());
+  application_level = lvl;
   construct_exit_drain();
   // Apply the function to each registered spdlog::logger except protocol logger
   spdlog::apply_all([level](const std::shared_ptr<spdlog::logger>& l) {

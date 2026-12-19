@@ -64,21 +64,34 @@ private:
 
 using log_callback = std::function<void(std::string_view, log_level, log_location)>;
 
+/**
+ * Sends every SDK log line to @p callback, which filters by level itself. It replaces the logger
+ * that @ref cluster::connect() installs when no logging is configured.
+ */
 void
 register_log_callback(const log_callback& callback);
 
 void
 unregister_log_callback();
 
+/**
+ * Sets the level of the installed loggers, and of the logger that @ref cluster::connect() installs
+ * when no logging is configured, also when called before connect. This level takes precedence over
+ * the environment variable `COUCHBASE_CXX_CLIENT_LOG_LEVEL`. At @ref log_level::off,
+ * @ref cluster::connect() installs no logger.
+ */
 void
 set_level(log_level level);
 
 /**
  * Logs to standard error, at @ref log_level::info and above.
  *
- * @note @ref cluster::connect() writes a warning to standard error, at most once per process, when
- * no console logger, file logger or log callback is installed. To run without SDK logging and
- * without the warning, call this function and then @ref set_level() with @ref log_level::off.
+ * @note When no console logger, file logger or log callback is installed, @ref cluster::connect()
+ * installs this logger. Its level is the one named by the environment variable
+ * `COUCHBASE_CXX_CLIENT_LOG_LEVEL` (`trace`, `debug`, `info`, `warning`, `error`, `critical` or
+ * `off`, in any case), or @ref log_level::info when the variable is unset or names no level,
+ * unless @ref set_level() was called. It installs none when standard error is a pipe that is full
+ * or has no reader. To run without SDK logging, call @ref set_level() with @ref log_level::off.
  */
 void
 initialize_console_logger();

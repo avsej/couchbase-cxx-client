@@ -32,6 +32,7 @@
 #include <spdlog/fmt/bin_to_hex.h>
 #include <spdlog/fmt/bundled/format.h>
 #include <spdlog/sinks/base_sink.h>
+#include <spdlog/sinks/stdout_color_sinks.h>
 #include <spdlog/spdlog.h>
 
 #ifdef __linux__
@@ -44,11 +45,13 @@
 #include <chrono>
 #include <condition_variable>
 #include <cstddef>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <random>
 #include <string>
 #include <string_view>
@@ -936,7 +939,7 @@ a_logger_that_cannot_open_its_file_throws([[maybe_unused]] context& ctx)
   assert_contains(file_failure, "blocker", "the error names the log file");
   assert_contains(protocol_failure, "blocker", "the error names the protocol log file");
   assert_contains(empty_protocol_failure, "File name is missing", "an empty name is an error");
-  assert_false(initialized_after_failure, "no logger is installed, so connect() still warns");
+  assert_false(initialized_after_failure, "no logger is installed after the failure");
   assert_contains(second_file_failure, "blocker", "the second file logger is not created");
   assert_contains(second_protocol_failure, "blocker", "the second protocol logger is not created");
   assert_contains(sdk_logs, "after the failure", "the earlier file logger still writes");
@@ -1073,6 +1076,210 @@ a_concurrent_shutdown_returns_after_the_queued_messages_are_written([[maybe_unus
   assert_true(written_on_return, "the concurrent shutdown() returns after the message is written");
 }
 
+constexpr const char* log_level_variable{ "COUCHBASE_CXX_CLIENT_LOG_LEVEL" };
+
+void
+set_log_level_variable(const std::optional<std::string>& value)
+{
+#ifdef _WIN32
+  _putenv_s(log_level_variable, value.value_or("").c_str());
+#else
+  if (value.has_value()) {
+    setenv(log_level_variable, value->c_str(), 1);
+  } else {
+    unsetenv(log_level_variable);
+  }
+#endif
+}
+
+// Restores what install_default_logger() reads and writes: the file logger, the level recorded by
+// set_log_levels(), the callback and COUCHBASE_CXX_CLIENT_LOG_LEVEL.
+class default_logger_guard
+{
+public:
+  explicit default_logger_guard(const std::optional<std::string>& variable = std::nullopt)
+    : previous_{ safe_getenv(log_level_variable) }
+  {
+    core_logger::reset();
+    couchbase::logger::unregister_log_callback();
+    set_log_level_variable(variable);
+  }
+
+  default_logger_guard(const default_logger_guard&) = delete;
+  default_logger_guard(default_logger_guard&&) = delete;
+  auto operator=(const default_logger_guard&) -> default_logger_guard& = delete;
+  auto operator=(default_logger_guard&&) -> default_logger_guard& = delete;
+
+  ~default_logger_guard()
+  {
+    core_logger::reset();
+    couchbase::logger::unregister_log_callback();
+    set_log_level_variable(previous_);
+  }
+
+private:
+  std::optional<std::string> previous_;
+};
+
+auto
+logs_to_stderr() -> bool
+{
+  const auto* logger = core_logger::get();
+  return logger != nullptr && logger->sinks().size() == 1 &&
+         std::dynamic_pointer_cast<spdlog::sinks::stderr_color_sink_mt>(logger->sinks()[0]) !=
+           nullptr;
+}
+
+void
+with_nothing_configured_the_default_logger_writes_info_to_stderr([[maybe_unused]] context& ctx)
+{
+  const default_logger_guard guard;
+  core_logger::install_default_logger();
+  assert_true(logs_to_stderr(), "a console logger is installed");
+  assert_true(core_logger::should_log(core_logger::level::info), "INFO is logged");
+  assert_false(core_logger::should_log(core_logger::level::debug), "DEBUG is not");
+}
+
+void
+the_environment_variable_sets_the_default_level([[maybe_unused]] context& ctx)
+{
+  {
+    const default_logger_guard guard{ "debug" };
+    core_logger::install_default_logger();
+    assert_true(core_logger::should_log(core_logger::level::debug), "debug: DEBUG is logged");
+    assert_false(core_logger::should_log(core_logger::level::trace), "debug: TRACE is not");
+  }
+  {
+    const default_logger_guard guard{ "warn" };
+    core_logger::install_default_logger();
+    assert_true(core_logger::should_log(core_logger::level::warn), "warn: WARN is logged");
+    assert_false(core_logger::should_log(core_logger::level::info), "warn: INFO is not");
+  }
+  {
+    const default_logger_guard guard{ "DEBUG" };
+    core_logger::install_default_logger();
+    assert_true(core_logger::should_log(core_logger::level::debug), "DEBUG: DEBUG is logged");
+  }
+  {
+    const default_logger_guard guard{ "OFF" };
+    core_logger::install_default_logger();
+    assert_false(core_logger::is_initialized(), "OFF: no logger is installed");
+  }
+  {
+    const default_logger_guard guard{ "verbose" };
+    core_logger::install_default_logger();
+    assert_true(core_logger::should_log(core_logger::level::info), "unknown: INFO is logged");
+    assert_false(core_logger::should_log(core_logger::level::debug), "unknown: DEBUG is not");
+  }
+  {
+    const default_logger_guard guard{ "off" };
+    core_logger::install_default_logger();
+    assert_false(core_logger::is_initialized(), "off: no logger is installed");
+  }
+}
+
+void
+a_level_set_by_the_application_beats_the_environment_variable([[maybe_unused]] context& ctx)
+{
+  {
+    const default_logger_guard guard{ "debug" };
+    couchbase::logger::set_level(couchbase::logger::log_level::warn);
+    core_logger::install_default_logger();
+    assert_true(core_logger::should_log(core_logger::level::warn), "WARN is logged");
+    assert_false(core_logger::should_log(core_logger::level::info), "INFO is not");
+  }
+  {
+    const default_logger_guard guard;
+    couchbase::logger::set_level(couchbase::logger::log_level::off);
+    core_logger::install_default_logger();
+    assert_false(core_logger::is_initialized(), "set_level(off): no logger is installed");
+  }
+  {
+    // cbc calls set_log_levels(off) before connect unless --log-level says otherwise
+    const default_logger_guard guard{ "debug" };
+    core_logger::set_log_levels(core_logger::level::off);
+    core_logger::install_default_logger();
+    assert_false(core_logger::is_initialized(), "set_log_levels(off): no logger is installed");
+  }
+  {
+    const default_logger_guard guard;
+    core_logger::install_default_logger();
+    couchbase::logger::set_level(couchbase::logger::log_level::off);
+    assert_false(core_logger::should_log(core_logger::level::critical),
+                 "set_level(off) after install silences the default logger");
+  }
+}
+
+void
+the_default_logger_does_not_displace_a_configured_one([[maybe_unused]] context& ctx)
+{
+  {
+    const default_logger_guard guard;
+    core_logger::create_blackhole_logger();
+    core_logger::install_default_logger();
+    assert_false(logs_to_stderr(), "an installed logger stays in place");
+  }
+  {
+    const default_logger_guard guard;
+    couchbase::logger::register_log_callback([](auto, auto, const auto&) {
+    });
+    core_logger::install_default_logger();
+    assert_false(core_logger::is_initialized(), "a registered callback means no default logger");
+  }
+  {
+    const default_logger_guard guard;
+    core_logger::install_default_logger();
+    const auto* installed = core_logger::get();
+    core_logger::install_default_logger();
+    assert_true(core_logger::get() == installed, "a second install keeps the first logger");
+  }
+  {
+    const default_logger_guard guard;
+    const auto directory = std::filesystem::temp_directory_path() /
+                           ("cb-default-logger-" + std::to_string(std::random_device{}()));
+    std::filesystem::create_directories(directory);
+    core_logger::configuration config{};
+    config.filename = (directory / "protocol").string();
+    config.unit_test = true;
+    config.console = false;
+    const auto failure = core_logger::create_protocol_logger(config);
+    core_logger::install_default_logger();
+    const bool installed = logs_to_stderr();
+    core_logger::reset();
+    std::error_code ignored;
+    std::filesystem::remove_all(directory, ignored);
+    assert_false(failure.has_value(), "the protocol logger is created");
+    assert_true(installed, "a protocol logger alone does not count as a logger");
+  }
+}
+
+void
+logging_configured_after_install_replaces_the_default_logger([[maybe_unused]] context& ctx)
+{
+  {
+    const default_logger_guard guard;
+    core_logger::install_default_logger();
+    std::vector<std::string> captured;
+    couchbase::logger::register_log_callback([&captured](std::string_view msg,
+                                                         couchbase::logger::log_level,
+                                                         couchbase::logger::log_location) {
+      captured.emplace_back(msg);
+    });
+    assert_false(core_logger::is_initialized(), "a callback removes the default logger");
+    CB_LOG_INFO("after the callback");
+    assert_eq(captured.size(), std::size_t{ 1 }, "the line reaches the callback");
+  }
+  {
+    const default_logger_guard guard;
+    core_logger::install_default_logger();
+    core_logger::create_blackhole_logger();
+    assert_false(logs_to_stderr(), "a logger replaces the default logger");
+    couchbase::logger::register_log_callback([](auto, auto, const auto&) {
+    });
+    assert_true(core_logger::is_initialized(), "a callback keeps a logger the application chose");
+  }
+}
+
 #ifdef __linux__
 // Points the descriptor that holds `file` at /dev/full, so every later flush of it fails.
 void
@@ -1174,6 +1381,11 @@ tests() -> test_suite
       { CASE(format_specifications_survive_the_wrappers) },
       { CASE(connection_context_prefixes_bake_in_their_tags) },
       { CASE(enabling_redaction_is_observable) },
+      { CASE(with_nothing_configured_the_default_logger_writes_info_to_stderr) },
+      { CASE(the_environment_variable_sets_the_default_level) },
+      { CASE(a_level_set_by_the_application_beats_the_environment_variable) },
+      { CASE(the_default_logger_does_not_displace_a_configured_one) },
+      { CASE(logging_configured_after_install_replaces_the_default_logger) },
     },
   };
 }

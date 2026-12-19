@@ -88,7 +88,8 @@ create_protocol_logger(const configuration& logger_settings) -> std::optional<st
  * spdlog::set_level(), are not held across the fork. Code in a configuration::sink, in the sinks of
  * a logger passed to register_spdlog_logger(), or in a log callback must not call
  * create_file_logger(), create_protocol_logger(), create_console_logger(),
- * create_blackhole_logger(), reset(), shutdown(), register_spdlog_logger(),
+ * install_default_logger(), create_blackhole_logger(), reset(), shutdown(),
+ * register_log_callback(), unregister_log_callback(), register_spdlog_logger(),
  * unregister_spdlog_logger(), check_log_levels(), get_lowest_log_level() or set_log_levels().
  * Each takes a lock that the logger can hold while that code runs, on the same thread or on a
  * thread it joins, and the call then deadlocks. Nested with
@@ -124,6 +125,18 @@ create_blackhole_logger();
  */
 void
 create_console_logger();
+
+/**
+ * Installs a console logger on stderr unless a logger or a log callback is installed. Its level is
+ * the last one passed to set_log_levels(), else the one named by the environment variable
+ * COUCHBASE_CXX_CLIENT_LOG_LEVEL in any case (see level_from_str(); an unknown name means info),
+ * else info. At level off, or when stderr is a pipe that is full or has no reader, nothing is
+ * installed. A log callback registered later removes this logger.
+ *
+ * couchbase::cluster::connect() calls this; core::cluster does not.
+ */
+void
+install_default_logger();
 
 /**
  * Get the underlying logger object
@@ -182,7 +195,8 @@ auto
 check_log_levels(level lvl) -> bool;
 
 /**
- * Set the log level of all registered spdLoggers
+ * Set the log level of all registered spdLoggers, and of the logger that a later
+ * install_default_logger() installs. reset() forgets the latter.
  * @param log severity level
  */
 void
@@ -302,9 +316,8 @@ is_initialized() -> bool;
  * Writes at most once per process, and not at all when stderr is a pipe that is full or has no
  * reader. The level is not considered, and the protocol logger does not count as a logger.
  *
- * couchbase::cluster::connect() calls this with advice for C++ applications. A wrapper that
- * connects through it calls this function first, with its own advice, or calls
- * suppress_logging_disabled_warning().
+ * core::cluster::open() calls this with core::cluster_options::logging_disabled_warning when that
+ * is not empty.
  */
 void
 warn_if_logging_disabled(std::string_view message);

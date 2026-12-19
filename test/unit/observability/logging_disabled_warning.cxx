@@ -26,12 +26,10 @@
 #include <couchbase/logger.hxx>
 
 #include <asio/io_context.hpp>
-#include <spdlog/details/os.h>
 
 #include <array>
 #include <cstddef>
 #include <cstdlib>
-#include <filesystem>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -166,32 +164,28 @@ warnings_in(const std::string& output) -> std::size_t
 }
 
 void
-connect_without_logging_warns_once_per_process(context& /* ctx */)
+connect_without_logging_logs_at_info_to_stderr(context& /* ctx */)
 {
-  assert_eq(warnings_in(stderr_of([] {
-              connect();
-              connect();
-            })),
-            1U,
-            "two connects print one warning");
-  assert_eq(warnings_in(stderr_of([] {
-              couchbase::logger::set_level(couchbase::logger::log_level::info);
-              connect();
-            })),
-            1U,
-            "set_level() alone does not enable logging");
-  const auto directory = std::filesystem::temp_directory_path() /
-                         ("cb-logging-warning-" + std::to_string(spdlog::details::os::pid()));
-  std::filesystem::create_directories(directory);
-  const auto output = stderr_of([&directory] {
-    couchbase::logger::initialize_protocol_logger((directory / "protocol").string());
-    if (!core::logger::should_log_protocol()) {
+  const auto output = stderr_of([] {
+    connect();
+    if (!core::logger::is_initialized()) {
       std::_Exit(1);
     }
-    connect();
+    CB_LOG_INFO("info-probe");
+    CB_LOG_DEBUG("debug-probe");
   });
-  std::filesystem::remove_all(directory);
-  assert_eq(warnings_in(output), 1U, "the protocol logger alone does not enable logging");
+  assert_eq(warnings_in(output), 0U, "connect does not warn");
+  assert_contains(output, "info-probe", "an INFO line reaches stderr");
+  assert_false(output.find("debug-probe") != std::string::npos, "a DEBUG line does not");
+  assert_eq(stderr_of([] {
+              couchbase::logger::set_level(couchbase::logger::log_level::off);
+              connect();
+              if (core::logger::is_initialized()) {
+                std::_Exit(1);
+              }
+            }),
+            std::string{},
+            "set_level(off) before connect leaves stderr empty");
 }
 
 void
@@ -220,17 +214,17 @@ connect_with_logging_configured_does_not_warn(context& /* ctx */)
 }
 
 void
-a_wrapper_replaces_or_suppresses_the_warning(context& /* ctx */)
+a_wrapper_warns_once_or_suppresses_the_warning(context& /* ctx */)
 {
   assert_eq(stderr_of([] {
               core::logger::warn_if_logging_disabled("wrapper advice");
-              connect();
+              core::logger::warn_if_logging_disabled("second advice");
             }),
             std::string{ "wrapper advice\n" },
-            "the wrapper's text replaces the C++ text");
+            "the warning is written once per process");
   assert_eq(stderr_of([] {
               core::logger::suppress_logging_disabled_warning();
-              connect();
+              core::logger::warn_if_logging_disabled("wrapper advice");
             }),
             std::string{},
             "a suppressed warning is not printed");
@@ -241,9 +235,12 @@ the_core_warns_only_with_the_text_in_its_options(context& /* ctx */)
 {
   assert_eq(stderr_of([] {
               open_core("");
+              if (core::logger::is_initialized()) {
+                std::_Exit(1);
+              }
             }),
             std::string{},
-            "the core does not warn by default");
+            "the core neither warns nor installs a logger by default");
   assert_eq(stderr_of([] {
               open_core("wrapper advice");
             }),
@@ -253,15 +250,30 @@ the_core_warns_only_with_the_text_in_its_options(context& /* ctx */)
 
 // stderr_of() fails when a signal ends the child.
 void
-connect_survives_a_stderr_that_cannot_take_the_warning(context& /* ctx */)
+connect_installs_no_logger_on_a_stderr_that_cannot_take_output(context& /* ctx */)
+{
+  for (const auto state : { stderr_pipe::without_reader, stderr_pipe::full }) {
+    stderr_of([state] {
+      replace_stderr(state);
+      connect();
+      if (core::logger::is_initialized()) {
+        std::_Exit(1);
+      }
+    });
+  }
+}
+
+// stderr_of() fails when a signal ends the child.
+void
+the_warning_survives_a_stderr_that_cannot_take_it(context& /* ctx */)
 {
   stderr_of([] {
     replace_stderr(stderr_pipe::without_reader);
-    connect();
+    core::logger::warn_if_logging_disabled("advice");
   });
   stderr_of([] {
     replace_stderr(stderr_pipe::full);
-    connect();
+    core::logger::warn_if_logging_disabled("advice");
   });
 }
 } // namespace
@@ -272,11 +284,14 @@ tests() -> test_suite
   return {
     suite_name,
     {
-      { CASE(connect_without_logging_warns_once_per_process), {}, timeout::integration },
+      { CASE(connect_without_logging_logs_at_info_to_stderr), {}, timeout::integration },
       { CASE(connect_with_logging_configured_does_not_warn), {}, timeout::integration },
-      { CASE(a_wrapper_replaces_or_suppresses_the_warning), {}, timeout::integration },
+      { CASE(a_wrapper_warns_once_or_suppresses_the_warning), {}, timeout::integration },
       { CASE(the_core_warns_only_with_the_text_in_its_options), {}, timeout::integration },
-      { CASE(connect_survives_a_stderr_that_cannot_take_the_warning), {}, timeout::integration },
+      { CASE(the_warning_survives_a_stderr_that_cannot_take_it), {}, timeout::integration },
+      { CASE(connect_installs_no_logger_on_a_stderr_that_cannot_take_output),
+        {},
+        timeout::integration },
     },
   };
 }
