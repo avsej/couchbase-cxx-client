@@ -139,19 +139,18 @@ private:
 
   void remove_staged_insert(const core::document_id& id, VoidCallback&& cb);
 
-  void get_with_query(
-    const core::document_id& id,
-    bool optional,
-    std::function<void(std::exception_ptr, std::optional<transaction_get_result>)>&& cb);
-  void insert_raw_with_query(
-    const core::document_id& id,
-    codec::encoded_value content,
-    std::function<void(std::exception_ptr, std::optional<transaction_get_result>)>&& cb);
-  void replace_raw_with_query(
-    const transaction_get_result& document,
-    codec::encoded_value content,
-    std::function<void(std::exception_ptr, std::optional<transaction_get_result>)>&& cb);
-  void remove_with_query(const transaction_get_result& document, VoidCallback&& cb);
+  template<typename Handler>
+  void get_with_query(const core::document_id& id, bool optional, Handler&& cb);
+  template<typename Handler>
+  void insert_raw_with_query(const core::document_id& id,
+                             codec::encoded_value content,
+                             Handler&& cb);
+  template<typename Handler>
+  void replace_raw_with_query(const transaction_get_result& document,
+                              codec::encoded_value content,
+                              Handler&& cb);
+  template<typename Handler>
+  void remove_with_query(const transaction_get_result& document, Handler&& cb);
 
   void commit_with_query(VoidCallback&& cb);
   void rollback_with_query(VoidCallback&& cb);
@@ -211,7 +210,7 @@ private:
     }
   }
 
-  void complete_op_with_error_ptr(const VoidCallback& cb, std::exception_ptr err)
+  void complete_op_with_error_ptr(VoidCallback&& cb, std::exception_ptr err)
   {
     try {
       op_list_.decrement_in_flight();
@@ -223,8 +222,9 @@ private:
   }
 
   template<typename Ret>
-  void complete_op_with_error_ptr(std::function<void(std::exception_ptr, std::optional<Ret>)> cb,
-                                  std::exception_ptr err)
+  void complete_op_with_error_ptr(
+    utils::movable_function<void(std::exception_ptr, std::optional<Ret>)>&& cb,
+    std::exception_ptr err)
   {
     try {
       op_list_.decrement_in_flight();
@@ -248,11 +248,12 @@ private:
                                std::make_exception_ptr(std::forward<ExceptionType>(err)));
   }
 
-  void op_completed_with_error(const VoidCallback& cb, const std::exception_ptr& err);
+  void op_completed_with_error(VoidCallback&& cb, const std::exception_ptr& err);
 
   template<typename Ret>
-  void op_completed_with_error(std::function<void(std::exception_ptr, std::optional<Ret>)> cb,
-                               const std::exception_ptr& err)
+  void op_completed_with_error(
+    utils::movable_function<void(std::exception_ptr, std::optional<Ret>)>&& cb,
+    const std::exception_ptr& err)
   {
     try {
       std::rethrow_exception(err);
@@ -265,7 +266,7 @@ private:
 
   template<typename Ret>
   void op_completed_with_error_no_cache(
-    std::function<void(std::exception_ptr, std::optional<Ret>)> cb,
+    utils::movable_function<void(std::exception_ptr, std::optional<Ret>)>&& cb,
     std::exception_ptr err)
   {
     try {
@@ -275,7 +276,7 @@ private:
     }
   }
 
-  void op_completed_with_error_no_cache(VoidCallback cb, std::exception_ptr err)
+  void op_completed_with_error_no_cache(VoidCallback&& cb, std::exception_ptr err)
   {
     try {
       cb(std::move(err));
@@ -386,20 +387,14 @@ public:
   void get(const couchbase::collection& coll,
            std::string id,
            couchbase::transactions::async_result_handler&& handler) override;
-  void get(
-    const core::document_id& id,
-    std::function<void(std::exception_ptr, std::optional<transaction_get_result>)>&& cb) override;
+  void get(const core::document_id& id, Callback&& cb) override;
 
   auto get_optional(const core::document_id& id) -> std::optional<transaction_get_result> override;
-  void get_optional(
-    const core::document_id& id,
-    std::function<void(std::exception_ptr, std::optional<transaction_get_result>)>&& cb) override;
+  void get_optional(const core::document_id& id, Callback&& cb) override;
 
   auto get_replica_from_preferred_server_group(const core::document_id& id)
     -> std::optional<transaction_get_result> override;
-  void get_replica_from_preferred_server_group(
-    const core::document_id& id,
-    std::function<void(std::exception_ptr, std::optional<transaction_get_result>)>&& cb) override;
+  void get_replica_from_preferred_server_group(const core::document_id& id, Callback&& cb) override;
   auto get_replica_from_preferred_server_group(const couchbase::collection& coll,
                                                const std::string& id)
     -> std::pair<couchbase::error, couchbase::transactions::transaction_get_result> override;
@@ -412,8 +407,7 @@ public:
     -> transaction_get_multi_result override;
   void get_multi(const std::vector<core::document_id>& ids,
                  transaction_get_multi_mode mode,
-                 std::function<void(std::exception_ptr,
-                                    std::optional<transaction_get_multi_result>)>&& cb) override;
+                 GetMultiCallback&& cb) override;
   auto get_multi(const std::vector<couchbase::transactions::transaction_get_multi_spec>& specs,
                  const couchbase::transactions::transaction_get_multi_options& options)
     -> std::pair<couchbase::error,
@@ -432,10 +426,7 @@ public:
   void get_multi_replicas_from_preferred_server_group(
     const std::vector<core::document_id>& ids,
     transaction_get_multi_replicas_from_preferred_server_group_mode mode,
-    std::function<
-      void(std::exception_ptr,
-           std::optional<transaction_get_multi_replicas_from_preferred_server_group_result>)>&& cb)
-    override;
+    GetMultiReplicasCallback&& cb) override;
   auto get_multi_replicas_from_preferred_server_group(
     const std::vector<
       couchbase::transactions::transaction_get_multi_replicas_from_preferred_server_group_spec>&
@@ -525,10 +516,10 @@ private:
   void check_expiry_during_commit_or_rollback(const std::string& stage,
                                               std::optional<const std::string> doc_id);
 
-  void set_atr_pending_locked(
-    const core::document_id& id,
-    std::unique_lock<std::mutex>&& lock,
-    std::function<void(std::optional<transaction_operation_failed>)>&& fn);
+  template<typename Handler>
+  void set_atr_pending_locked(const core::document_id& id,
+                              std::unique_lock<std::mutex>&& lock,
+                              Handler&& fn);
 
   auto error_if_expired_and_not_in_overtime(const std::string& stage,
                                             std::optional<const std::string> doc_id)
@@ -536,10 +527,10 @@ private:
 
   auto check_for_own_write(const core::document_id& id) -> staged_mutation*;
 
-  void check_and_handle_blocking_transactions(
-    const transaction_get_result& doc,
-    forward_compat_stage stage,
-    std::function<void(std::optional<transaction_operation_failed>)>&& cb);
+  template<typename Handler>
+  void check_and_handle_blocking_transactions(const transaction_get_result& doc,
+                                              forward_compat_stage stage,
+                                              Handler&& cb);
 
   template<typename Handler>
   void check_atr_entry_for_blocking_document(const transaction_get_result& doc,
@@ -562,9 +553,8 @@ private:
 
   void atr_rollback_complete(std::shared_ptr<async_exp_delay> delay, VoidCallback&& cb);
 
-  void select_atr_if_needed_unlocked(
-    const core::document_id& id,
-    std::function<void(std::optional<transaction_operation_failed>)>&& cb);
+  template<typename Handler>
+  void select_atr_if_needed_unlocked(const core::document_id& id, Handler&& cb);
 
   template<typename Handler>
   void do_get(const core::document_id& id,
@@ -577,11 +567,11 @@ private:
   void get_doc(const core::document_id& id,
                bool allow_replica,
                std::optional<std::chrono::milliseconds> timeout,
-               std::function<void(std::optional<error_class>,
-                                  std::optional<external_exception>,
-                                  std::optional<std::string>,
-                                  std::optional<transaction_get_result>,
-                                  bool timed_out)>&& cb);
+               utils::movable_function<void(std::optional<error_class>,
+                                            std::optional<external_exception>,
+                                            std::optional<std::string>,
+                                            std::optional<transaction_get_result>,
+                                            bool timed_out)>&& cb);
 
   auto create_document_metadata(const std::string& operation_type,
                                 const std::string& operation_id,
@@ -626,11 +616,11 @@ private:
                                           external_exception cause,
                                           const std::string& message);
 
-  void ensure_open_bucket(const std::string& bucket_name,
-                          std::function<void(std::error_code)>&& handler) const;
+  template<typename Handler>
+  void ensure_open_bucket(const std::string& bucket_name, Handler&& handler) const;
 
-  void supports_replace_body_with_xattr(const std::string& bucket_name,
-                                        std::function<void(std::error_code, bool)>&& handler) const;
+  template<typename Handler>
+  void supports_replace_body_with_xattr(const std::string& bucket_name, Handler&& handler) const;
 };
 
 } // namespace transactions
