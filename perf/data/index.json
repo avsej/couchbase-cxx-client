@@ -1,5 +1,12 @@
 [
   {
+    "id": "f9ebda01cc64c21f3c0e4388724eca1ce2375cda-20261219T182044Z",
+    "sha": "f9ebda01cc64c21f3c0e4388724eca1ce2375cda",
+    "date": "2026-12-19T09:28:12-08:00",
+    "run": "2026-12-19T18:20:44Z",
+    "cpu_model": "AMD EPYC 9V45 96-Core Processor"
+  },
+  {
     "id": "a221e79206556fcf18c84da1bd8f98553bc7926a-20261219T161944Z",
     "sha": "a221e79206556fcf18c84da1bd8f98553bc7926a",
     "date": "2026-12-17T05:59:26-08:00",
