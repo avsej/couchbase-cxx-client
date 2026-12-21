@@ -1,5 +1,12 @@
 [
   {
+    "id": "a221e79206556fcf18c84da1bd8f98553bc7926a-20261221T060959Z",
+    "sha": "a221e79206556fcf18c84da1bd8f98553bc7926a",
+    "date": "2026-12-17T05:59:26-08:00",
+    "run": "2026-12-21T06:09:59Z",
+    "cpu_model": "Intel(R) Xeon(R) 6975P-C"
+  },
+  {
     "id": "9b52f69a6af7fabc597d1edf4739cf7d18ba7c3e-20261221T060915Z",
     "sha": "9b52f69a6af7fabc597d1edf4739cf7d18ba7c3e",
     "date": "2026-12-20T21:16:13-08:00",
