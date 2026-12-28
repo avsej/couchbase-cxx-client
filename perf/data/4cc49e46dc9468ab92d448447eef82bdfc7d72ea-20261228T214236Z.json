@@ -1,0 +1,714 @@
+{
+  "sha": "4cc49e46dc9468ab92d448447eef82bdfc7d72ea",
+  "date": "2026-12-26T12:35:57-08:00",
+  "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+  "rows": {
+    "json_generate_binary/escaped": {
+      "median": 7050.8203125,
+      "lower": 6936.15625,
+      "upper": 7343.146484375,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 7145.809723481414,
+      "max_rss_bytes": 36864000
+    },
+    "json_generate_binary/large": {
+      "median": 19850.40625,
+      "lower": 19076.5625,
+      "upper": 20238.5390625,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 19968.39285714286,
+      "max_rss_bytes": 36864000
+    },
+    "json_generate_binary/small": {
+      "median": 163.14990234375,
+      "lower": 160.22015380859375,
+      "upper": 168.5670166015625,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 164.23110045164387,
+      "max_rss_bytes": 36864000
+    },
+    "json_streaming_lexer/metadata_no_header": {
+      "median": 2272.71875,
+      "lower": 2236.046875,
+      "upper": 2325.712890625,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 2304.994501466276,
+      "max_rss_bytes": 36864000
+    },
+    "json_streaming_lexer/rows_10": {
+      "median": 2030.0517578125,
+      "lower": 2002.1005859375,
+      "upper": 2082.025390625,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 2042.7714135362694,
+      "max_rss_bytes": 36864000
+    },
+    "json_streaming_lexer/rows_1000": {
+      "median": 123125.5625,
+      "lower": 120148.625,
+      "upper": 126665.9375,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 123898.12315996074,
+      "max_rss_bytes": 36864000
+    },
+    "kv_error_context_success/t1": {
+      "median": 85.5335693359375,
+      "lower": 83.68634033203125,
+      "upper": 92.309326171875,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 86.97082130772293,
+      "max_rss_bytes": 36864000
+    },
+    "kv_get/cluster/bare/q64": {
+      "median": 4436.5712890625,
+      "lower": 4408.697265625,
+      "upper": 4447.81640625,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 6725.015536221591,
+      "max_rss_bytes": 38146048,
+      "server_version": "8.0.4"
+    },
+    "kv_get/cluster/bare/t1": {
+      "median": 51584.0,
+      "lower": 50048.0,
+      "upper": 57216.0,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 33442.00575421291,
+      "max_rss_bytes": 38146048,
+      "ops_per_second": 18234.99098764988,
+      "server_version": "8.0.4"
+    },
+    "kv_get/cluster/q64": {
+      "median": 5205.107421875,
+      "lower": 5096.94921875,
+      "upper": 5581.859375,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 8122.80862516756,
+      "max_rss_bytes": 38146048,
+      "server_version": "8.0.4"
+    },
+    "kv_get/cluster/t1": {
+      "median": 52096.0,
+      "lower": 49280.0,
+      "upper": 70400.0,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 34402.49678491892,
+      "max_rss_bytes": 38146048,
+      "ops_per_second": 15928.138219712097,
+      "server_version": "8.0.4"
+    },
+    "kv_get/cluster/t8": {
+      "median": 101632.0,
+      "lower": 101120.0,
+      "upper": 113408.0,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 19389.707415153083,
+      "max_rss_bytes": 38146048,
+      "ops_per_second": 74159.94904922409,
+      "server_version": "8.0.4"
+    },
+    "kv_get/fake/bare/q64": {
+      "median": 3678.6328125,
+      "lower": 3465.224609375,
+      "upper": 3865.59375,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 7067.2807580891995,
+      "max_rss_bytes": 36864000
+    },
+    "kv_get/fake/bare/t1": {
+      "median": 42624.0,
+      "lower": 40320.0,
+      "upper": 43392.0,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 44802.55245511573,
+      "max_rss_bytes": 36864000,
+      "ops_per_second": 22861.270261755864
+    },
+    "kv_get/fake/q64": {
+      "median": 4581.19921875,
+      "lower": 4476.75,
+      "upper": 4684.3671875,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 8590.851521644392,
+      "max_rss_bytes": 36864000
+    },
+    "kv_get/fake/t1": {
+      "median": 42880.0,
+      "lower": 41344.0,
+      "upper": 44416.0,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 44745.7744798108,
+      "max_rss_bytes": 36864000,
+      "ops_per_second": 22924.83582993544
+    },
+    "kv_get/fake/t8": {
+      "median": 78592.0,
+      "lower": 76544.0,
+      "upper": 80128.0,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 18937.600318036126,
+      "max_rss_bytes": 36864000,
+      "ops_per_second": 100435.17274935805
+    },
+    "kv_get_core/fake/io4/t8": {
+      "median": 84224.0,
+      "lower": 81152.0,
+      "upper": 89344.0,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 23832.568576883143,
+      "max_rss_bytes": 152723456,
+      "ops_per_second": 89800.54113787228
+    },
+    "kv_get_core_stats/fake/io4/t8": {
+      "median": 84736.0,
+      "lower": 82688.0,
+      "upper": 89856.0,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 23854.10057393034,
+      "max_rss_bytes": 152723456,
+      "ops_per_second": 89833.10622283097
+    },
+    "kv_get_node_down/t1/idle": {
+      "median": 42368.0,
+      "lower": 40576.0,
+      "upper": 45440.0,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 44969.167591564925,
+      "max_rss_bytes": 88625152,
+      "ops_per_second": 22508.78308579579
+    },
+    "kv_get_node_down/t1/retrying": {
+      "median": 43392.0,
+      "lower": 40832.0,
+      "upper": 44928.0,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 44924.03037883397,
+      "max_rss_bytes": 88633344,
+      "ops_per_second": 22149.208496189993
+    },
+    "kv_get_node_down/t1/retrying/short_bootstrap": {
+      "median": 43648.0,
+      "lower": 41600.0,
+      "upper": 44416.0,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 49414.03269113006,
+      "max_rss_bytes": 149729280,
+      "ops_per_second": 20871.86783538836
+    },
+    "kv_get_node_down/t8/idle": {
+      "median": 78080.0,
+      "lower": 77056.0,
+      "upper": 82176.0,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 18865.47521860154,
+      "max_rss_bytes": 88625152,
+      "ops_per_second": 101488.5554796169
+    },
+    "kv_get_node_down/t8/retrying": {
+      "median": 77568.0,
+      "lower": 75008.0,
+      "upper": 82688.0,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 18821.272650570496,
+      "max_rss_bytes": 90284032,
+      "ops_per_second": 101737.46695908476
+    },
+    "kv_get_node_down/t8/retrying/short_bootstrap": {
+      "median": 79104.0,
+      "lower": 77056.0,
+      "upper": 82688.0,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 20112.321598213344,
+      "max_rss_bytes": 152723456,
+      "ops_per_second": 89866.33205277039
+    },
+    "kv_upsert/cluster/bare/q64": {
+      "median": 20432.16796875,
+      "lower": 18059.18359375,
+      "upper": 24761.4453125,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 10238.945325755005,
+      "max_rss_bytes": 38146048,
+      "server_version": "8.0.4"
+    },
+    "kv_upsert/cluster/bare/t1": {
+      "median": 122624.0,
+      "lower": 109824.0,
+      "upper": 147968.0,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 56165.95652487904,
+      "max_rss_bytes": 38146048,
+      "ops_per_second": 6910.629243280818,
+      "server_version": "8.0.4"
+    },
+    "kv_upsert/cluster/q64": {
+      "median": 22522.515625,
+      "lower": 19000.9453125,
+      "upper": 26027.0234375,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 11806.61356571936,
+      "max_rss_bytes": 38146048,
+      "server_version": "8.0.4"
+    },
+    "kv_upsert/cluster/t1": {
+      "median": 128256.0,
+      "lower": 120064.0,
+      "upper": 144896.0,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 60398.41131030462,
+      "max_rss_bytes": 38146048,
+      "ops_per_second": 6482.402082065134,
+      "server_version": "8.0.4"
+    },
+    "kv_upsert/cluster/t8": {
+      "median": 453632.0,
+      "lower": 416768.0,
+      "upper": 492544.0,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 33744.94925543014,
+      "max_rss_bytes": 38146048,
+      "ops_per_second": 15462.95558377592,
+      "server_version": "8.0.4"
+    },
+    "kv_upsert/fake/bare/q64": {
+      "median": 3461.5849609375,
+      "lower": 3345.326171875,
+      "upper": 3589.4443359375,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 7390.417954946996,
+      "max_rss_bytes": 36864000
+    },
+    "kv_upsert/fake/bare/t1": {
+      "median": 43136.0,
+      "lower": 41088.0,
+      "upper": 45440.0,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 45079.88405015505,
+      "max_rss_bytes": 36864000,
+      "ops_per_second": 22493.683309582404
+    },
+    "kv_upsert/fake/q64": {
+      "median": 4211.26953125,
+      "lower": 4033.28515625,
+      "upper": 4304.4765625,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 9017.863793336945,
+      "max_rss_bytes": 36864000
+    },
+    "kv_upsert/fake/t1": {
+      "median": 43648.0,
+      "lower": 41856.0,
+      "upper": 45696.0,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 45740.40969172815,
+      "max_rss_bytes": 36864000,
+      "ops_per_second": 22391.168460245233
+    },
+    "kv_upsert/fake/t8": {
+      "median": 77056.0,
+      "lower": 75008.0,
+      "upper": 79104.0,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 20133.19401512183,
+      "max_rss_bytes": 36864000,
+      "ops_per_second": 103148.77728785585
+    },
+    "kv_upsert_get/cluster/c20": {
+      "median": 1945600.0,
+      "lower": 1470464.0,
+      "upper": 2052096.0,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 103796.95666835272,
+      "max_rss_bytes": 70565888,
+      "ops_per_second": 9332.05829869863,
+      "server_version": "8.0.4"
+    },
+    "kv_upsert_get/cluster/c20/mixed": {
+      "median": 1961984.0,
+      "lower": 1503232.0,
+      "upper": 2236416.0,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 102217.42940215876,
+      "max_rss_bytes": 71278592,
+      "ops_per_second": 9432.188255360466,
+      "server_version": "8.0.4"
+    },
+    "kv_upsert_get/cluster/t20": {
+      "median": 1249280.0,
+      "lower": 1038336.0,
+      "upper": 1339392.0,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 51353.698061839634,
+      "max_rss_bytes": 38146048,
+      "ops_per_second": 14913.475395225743,
+      "server_version": "8.0.4"
+    },
+    "kv_upsert_get/cluster/t20/mixed": {
+      "median": 1150976.0,
+      "lower": 1009664.0,
+      "upper": 1191936.0,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 48744.53551912568,
+      "max_rss_bytes": 38146048,
+      "ops_per_second": 15979.19370741927,
+      "server_version": "8.0.4"
+    },
+    "kv_upsert_get/cluster/t20/mixed/bare": {
+      "median": 1134592.0,
+      "lower": 1060864.0,
+      "upper": 1183744.0,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 45680.82564545032,
+      "max_rss_bytes": 38146048,
+      "ops_per_second": 15785.73299859631,
+      "server_version": "8.0.4"
+    },
+    "kv_upsert_get/cluster/t20/mixed/trace": {
+      "median": 1314816.0,
+      "lower": 1257472.0,
+      "upper": 1478656.0,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 69372.59251434809,
+      "max_rss_bytes": 71278592,
+      "ops_per_second": 13468.43103666998,
+      "server_version": "8.0.4"
+    },
+    "kv_upsert_get/cluster/t20/raw": {
+      "median": 1101824.0,
+      "lower": 1034240.0,
+      "upper": 1200128.0,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 45513.069627573444,
+      "max_rss_bytes": 38146048,
+      "ops_per_second": 16587.560738313474,
+      "server_version": "8.0.4"
+    },
+    "kv_upsert_get/fake/c20": {
+      "median": 453632.0,
+      "lower": 445440.0,
+      "upper": 463872.0,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 85736.48168019002,
+      "max_rss_bytes": 88342528,
+      "ops_per_second": 40348.908751768635
+    },
+    "kv_upsert_get/fake/c20/mixed": {
+      "median": 445440.0,
+      "lower": 424960.0,
+      "upper": 474112.0,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 85911.1063578142,
+      "max_rss_bytes": 88571904,
+      "ops_per_second": 40771.04723483146
+    },
+    "kv_upsert_get/fake/t20": {
+      "median": 291840.0,
+      "lower": 287744.0,
+      "upper": 302080.0,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 33661.29044202045,
+      "max_rss_bytes": 63606784,
+      "ops_per_second": 66846.9041008454
+    },
+    "kv_upsert_get/fake/t20/mixed": {
+      "median": 295936.0,
+      "lower": 289792.0,
+      "upper": 302080.0,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 33066.91200071659,
+      "max_rss_bytes": 63700992,
+      "ops_per_second": 66796.83206804015
+    },
+    "kv_upsert_get/fake/t20/mixed/bare": {
+      "median": 271360.0,
+      "lower": 265216.0,
+      "upper": 277504.0,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 30806.26116838488,
+      "max_rss_bytes": 64303104,
+      "ops_per_second": 72424.48074776988
+    },
+    "kv_upsert_get/fake/t20/mixed/trace": {
+      "median": 381952.0,
+      "lower": 369664.0,
+      "upper": 394240.0,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 53748.610647448106,
+      "max_rss_bytes": 88625152,
+      "ops_per_second": 51032.332835164154
+    },
+    "kv_upsert_get/fake/t20/raw": {
+      "median": 289792.0,
+      "lower": 285696.0,
+      "upper": 297984.0,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 31304.33156060884,
+      "max_rss_bytes": 63647744,
+      "ops_per_second": 67841.89477500817
+    },
+    "mcbp_command_upsert/kib_1": {
+      "median": 71.49267578125,
+      "lower": 70.50634765625,
+      "upper": 73.5224609375,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 72.39694415398364,
+      "max_rss_bytes": 36864000
+    },
+    "mcbp_command_upsert/kib_64": {
+      "median": 70.99874877929688,
+      "lower": 69.7774658203125,
+      "upper": 74.84796142578125,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 72.35397482818027,
+      "max_rss_bytes": 36864000
+    },
+    "mcbp_get_make_response/kib_1": {
+      "median": 56.59747314453125,
+      "lower": 55.564727783203125,
+      "upper": 59.650482177734375,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 57.04153168543305,
+      "max_rss_bytes": 36864000
+    },
+    "mcbp_get_make_response/kib_64": {
+      "median": 755.9833984375,
+      "lower": 749.50146484375,
+      "upper": 820.2646484375,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 767.8287404933698,
+      "max_rss_bytes": 36864000
+    },
+    "mcbp_parser_next/plain": {
+      "median": 21.253433227539062,
+      "lower": 20.57353973388672,
+      "upper": 22.914947509765625,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 21.329363903622355,
+      "max_rss_bytes": 36864000
+    },
+    "mcbp_parser_next/small": {
+      "median": 5.320558547973633,
+      "lower": 5.124759674072266,
+      "upper": 5.679218292236328,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 5.451226758990751,
+      "max_rss_bytes": 36864000
+    },
+    "mcbp_parser_next/snappy": {
+      "median": 105.40057373046875,
+      "lower": 98.7860107421875,
+      "upper": 107.28521728515625,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 106.81564172658953,
+      "max_rss_bytes": 36864000
+    },
+    "mcbp_protocol_key/default_collection": {
+      "median": 38.72430419921875,
+      "lower": 36.92181396484375,
+      "upper": 39.15264892578125,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 39.09352136036706,
+      "max_rss_bytes": 36864000
+    },
+    "mcbp_protocol_key/named_collection": {
+      "median": 38.78814697265625,
+      "lower": 37.76080322265625,
+      "upper": 39.1832275390625,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 39.47136106595215,
+      "max_rss_bytes": 36864000
+    },
+    "mcbp_session_dispatch_lookups/t1": {
+      "median": 6.123544692993164,
+      "lower": 5.930339813232422,
+      "upper": 6.283451080322266,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 6.158289668844451,
+      "max_rss_bytes": 36864000
+    },
+    "mcbp_session_dispatch_lookups/t8": {
+      "median": 8.598312377929688,
+      "lower": 8.490882873535156,
+      "upper": 8.866592407226562,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 8.597037786547405,
+      "max_rss_bytes": 36864000
+    },
+    "meter_wrapper_logging/t1": {
+      "median": 79.26837158203125,
+      "lower": 78.10052490234375,
+      "upper": 84.77200317382812,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 79.91725745415175,
+      "max_rss_bytes": 36864000
+    },
+    "meter_wrapper_logging/t8": {
+      "median": 205.2459716796875,
+      "lower": 203.74951171875,
+      "upper": 216.2513427734375,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 204.2476122632478,
+      "max_rss_bytes": 36864000
+    },
+    "meter_wrapper_noop/t1": {
+      "median": 28.577316284179688,
+      "lower": 27.661705017089844,
+      "upper": 30.175369262695312,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 28.953057947293132,
+      "max_rss_bytes": 36864000
+    },
+    "query_stream_sync_wrapper/batch_16": {
+      "median": 1367751.0,
+      "lower": 1316613.0,
+      "upper": 1411242.0,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 1382250.1742160278,
+      "max_rss_bytes": 36864000
+    },
+    "query_stream_sync_wrapper/batch_64": {
+      "median": 651469.0,
+      "lower": 634769.25,
+      "upper": 676873.25,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 757759.186351706,
+      "max_rss_bytes": 36864000
+    },
+    "query_stream_sync_wrapper/next_row": {
+      "median": 15310774.0,
+      "lower": 15141529.0,
+      "upper": 16458777.0,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 13920430.020283977,
+      "max_rss_bytes": 36864000
+    },
+    "row_streamer_drain/batch_16": {
+      "median": 379658.25,
+      "lower": 370084.75,
+      "upper": 404953.0,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 381557.634164777,
+      "max_rss_bytes": 36864000
+    },
+    "row_streamer_drain/batch_64": {
+      "median": 381264.75,
+      "lower": 373367.75,
+      "upper": 395918.25,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 391202.32558139536,
+      "max_rss_bytes": 36864000
+    },
+    "row_streamer_drain/next_row": {
+      "median": 742274.0,
+      "lower": 732291.25,
+      "upper": 794888.75,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 750698.6607142857,
+      "max_rss_bytes": 36864000
+    },
+    "stats_recorder/t1": {
+      "median": 12.899005889892578,
+      "lower": 12.701194763183594,
+      "upper": 13.5794677734375,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 12.986200856921243,
+      "max_rss_bytes": 36864000
+    },
+    "stats_recorder/t8": {
+      "median": 61.233978271484375,
+      "lower": 60.09515380859375,
+      "upper": 62.669281005859375,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 60.611053983282744,
+      "max_rss_bytes": 36864000
+    },
+    "tracer_wrapper_threshold/t1": {
+      "median": 111.01419067382812,
+      "lower": 110.46075439453125,
+      "upper": 116.6260986328125,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 113.3896322811351,
+      "max_rss_bytes": 36864000
+    },
+    "tracer_wrapper_threshold/t8": {
+      "median": 210.51934814453125,
+      "lower": 178.28814697265625,
+      "upper": 219.5111083984375,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 209.4612689004064,
+      "max_rss_bytes": 36864000
+    },
+    "vbucket_hash/crc32_64b_t1": {
+      "median": 18.045089721679688,
+      "lower": 17.522987365722656,
+      "upper": 18.65667724609375,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 18.133840544013953,
+      "max_rss_bytes": 36864000
+    },
+    "vbucket_hash/crc32_t1": {
+      "median": 4.546688079833984,
+      "lower": 4.458473205566406,
+      "upper": 4.7861328125,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 4.559880130289568,
+      "max_rss_bytes": 36864000
+    },
+    "vbucket_hash/map_key_64b_t1": {
+      "median": 27.779006958007812,
+      "lower": 27.663619995117188,
+      "upper": 28.83580780029297,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 28.419782928607432,
+      "max_rss_bytes": 36864000
+    },
+    "vbucket_hash/map_key_64b_t8": {
+      "median": 37.497589111328125,
+      "lower": 36.721893310546875,
+      "upper": 39.68290710449219,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 37.51333356266405,
+      "max_rss_bytes": 36864000
+    },
+    "vbucket_hash/map_key_t1": {
+      "median": 12.369338989257812,
+      "lower": 11.788330078125,
+      "upper": 12.789825439453125,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 12.411094499537294,
+      "max_rss_bytes": 36864000
+    },
+    "vbucket_hash/map_key_t8": {
+      "median": 18.747512817382812,
+      "lower": 18.622581481933594,
+      "upper": 19.71996307373047,
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cpu_ns_per_op": 18.659621373506,
+      "max_rss_bytes": 36864000
+    }
+  },
+  "descriptions": {
+    "json_generate_binary": "Serialises a small JSON document and an 80-item nested document with core::utils::json::generate_binary.",
+    "json_streaming_lexer": "Parses a query response of 10 or 1,000 rows with core::utils::json::streaming_lexer, fed in 4 KiB chunks.",
+    "kv_error_context_success": "Builds key_value_error_context for a successful KV response.",
+    "kv_get": "Gets one of 1,000 small JSON documents per operation, blocking on 1 or 8 threads, or 64 in flight.",
+    "kv_get_core": "Gets one of 1,000 small JSON documents per operation through one core cluster whose io_context runs on 4 threads, blocking on 8 threads.",
+    "kv_get_core_stats": "The same as kv_get_core, with periodic statistics collected.",
+    "kv_get_node_down": "Gets one of 1,000 small JSON documents on a live node, blocking on 1 or 8 threads, while a second node refuses connections: idle, or with 1,024 gets to that node retrying in the background; short_bootstrap keeps 16,384 such gets with a 500 ms bootstrap_timeout.",
+    "kv_upsert": "Upserts one of 1,000 small JSON documents per operation, blocking on 1 or 8 threads, or 64 in flight.",
+    "kv_upsert_get": "Upserts, then gets, one of 100,000 512-byte JSON documents per operation on 20 threads, sharing one cluster or with one each, with and without trace logging.",
+    "mcbp_command_upsert": "Constructs an mcbp_command for an upsert_request carrying a 1 KiB or 64 KiB value.",
+    "mcbp_get_make_response": "Decodes a 1 KiB or 64 KiB GET response frame and builds get_response with get_request::make_response.",
+    "mcbp_parser_next": "Decodes one GET response frame per iteration with mcbp_parser::next, plain and Snappy-compressed.",
+    "mcbp_protocol_key": "Constructs a document_id and encodes its MCBP protocol key for the default and a named collection.",
+    "mcbp_session_dispatch_lookups": "Performs the four session lookups of one KV dispatch per iteration on 1 and 8 threads.",
+    "meter_wrapper_logging": "Records a cached KV metric through meter_wrapper and logging_meter on 1 and 8 threads.",
+    "meter_wrapper_noop": "Records a KV metric through meter_wrapper when metrics use noop_meter.",
+    "query_stream_sync_wrapper": "Drains a 1,000-row query response through core::query_stream from a synchronous caller thread waiting on a background io_context thread with next_row() vs next_rows(16/64).",
+    "row_streamer_drain": "Drains a 1,000-row query response through core::row_streamer on one io_context thread with next_row() vs next_rows(16/64).",
+    "stats_recorder": "Records the app and server latency of a KV attempt in one stats_recorder on 1 and 8 threads.",
+    "tracer_wrapper_threshold": "Creates and ends a KV span through tracer_wrapper and threshold_logging_tracer on 1 and 8 threads.",
+    "vbucket_hash": "Hashes a key with CRC32, and maps it to its vBucket and node in a 1,024-vBucket map."
+  },
+  "run": "2026-12-28T21:42:36Z"
+}
