@@ -268,6 +268,21 @@ if(NOT TARGET llhttp::llhttp)
     "BUILD_SHARED_LIBS OFF"
     "BUILD_STATIC_LIBS ON")
   couchbase_optimize_third_party_directory("${llhttp_SOURCE_DIR}")
+  if(WIN32 AND EXISTS "${llhttp_SOURCE_DIR}/include/llhttp.h")
+    # llhttp.h defines LLHTTP_EXPORT as __declspec(dllexport) unconditionally on _WIN32 even for
+    # static builds, leaking 33 llhttp_* symbols into our DLL, static archive, and CLI binaries.
+    set(_llhttp_override_dir "${PROJECT_BINARY_DIR}/generated/llhttp_no_export")
+    file(MAKE_DIRECTORY "${_llhttp_override_dir}")
+    file(READ "${llhttp_SOURCE_DIR}/include/llhttp.h" _llhttp_header)
+    string(REPLACE "#define LLHTTP_EXPORT __declspec(dllexport)" "#define LLHTTP_EXPORT" _llhttp_header
+                   "${_llhttp_header}")
+    file(WRITE "${_llhttp_override_dir}/llhttp.h" "${_llhttp_header}")
+    get_target_property(_llhttp_real_target llhttp::llhttp ALIASED_TARGET)
+    if(NOT _llhttp_real_target)
+      set(_llhttp_real_target llhttp::llhttp)
+    endif()
+    target_include_directories(${_llhttp_real_target} BEFORE PUBLIC "$<BUILD_INTERFACE:${_llhttp_override_dir}>")
+  endif()
 endif()
 
 if(NOT TARGET snappy)

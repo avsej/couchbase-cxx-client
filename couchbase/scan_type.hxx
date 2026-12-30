@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
+
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -93,7 +95,7 @@ private:
  * @since 1.0.0
  * @committed
  */
-struct scan_type {
+struct COUCHBASE_CXX_EXPORT_TYPE scan_type {
   virtual ~scan_type() = default;
 
   /**
@@ -136,7 +138,7 @@ struct scan_type {
  * @since 1.0.0
  * @committed
  */
-struct prefix_scan : scan_type {
+struct COUCHBASE_CXX_EXPORT_TYPE prefix_scan : scan_type {
 public:
   /**
    * Creates an instance of a prefix scan type.
@@ -177,7 +179,7 @@ private:
  * @since 1.0.0
  * @committed
  */
-struct range_scan : scan_type {
+struct COUCHBASE_CXX_EXPORT_TYPE range_scan : scan_type {
 public:
   /**
    * Creates an instance of a range scan type with no bounds.
@@ -261,7 +263,7 @@ private:
  * @since 1.0.0
  * @committed
  */
-struct sampling_scan : scan_type {
+struct COUCHBASE_CXX_EXPORT_TYPE sampling_scan : scan_type {
 public:
   /**
    * Creates an instance of a sampling scan type.

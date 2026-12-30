@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
 #include <couchbase/search_scoring.hxx>
 
 namespace couchbase
@@ -30,7 +31,7 @@ namespace couchbase
  * @since 1.5.0
  * @committed
  */
-class search_scoring_none : public search_scoring
+class COUCHBASE_CXX_EXPORT_TYPE search_scoring_none : public search_scoring
 {
 public:
   search_scoring_none() = default;

@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
 #include <couchbase/metrics/meter.hxx>
 
 #include <opentelemetry/context/context.h>
@@ -65,7 +66,7 @@ private:
   std::mutex mutex_;
 };
 
-class otel_meter : public couchbase::metrics::meter
+class COUCHBASE_CXX_EXPORT_TYPE otel_meter : public couchbase::metrics::meter
 {
 public:
   explicit otel_meter(opentelemetry::nostd::shared_ptr<opentelemetry::metrics::Meter> meter)

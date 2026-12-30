@@ -19,6 +19,7 @@
 
 #include <couchbase/analytics_options.hxx>
 #include <couchbase/collection.hxx>
+#include <couchbase/export.hxx>
 #include <couchbase/query_options.hxx>
 #include <couchbase/scope_search_index_manager.hxx>
 #include <couchbase/search_options.hxx>
@@ -62,7 +63,7 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto bucket_name() const -> const std::string&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto bucket_name() const -> const std::string&;
 
   /**
    * Returns name of the scope.
@@ -72,7 +73,7 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto name() const -> const std::string&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto name() const -> const std::string&;
 
   /**
    * Opens a collection for this scope with an explicit name.
@@ -83,7 +84,8 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto collection(std::string_view collection_name) const -> collection;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto collection(std::string_view collection_name) const
+    -> collection;
 
   /**
    * Performs a query against the query (N1QL) services.
@@ -98,7 +100,9 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void query(std::string statement, const query_options& options, query_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void query(std::string statement,
+                                  const query_options& options,
+                                  query_handler&& handler) const;
 
   /**
    * Performs a query against the query (N1QL) services.
@@ -110,7 +114,8 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto query(std::string statement, const query_options& options = {}) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto query(std::string statement,
+                                                const query_options& options = {}) const
     -> std::future<std::pair<error, query_result>>;
 
   /**
@@ -136,9 +141,9 @@ public:
    * @since 1.4.0
    * @volatile
    */
-  void query_stream(std::string statement,
-                    const query_options& options,
-                    query_stream_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void query_stream(std::string statement,
+                                         const query_options& options,
+                                         query_stream_handler&& handler) const;
 
   /**
    * Performs a streaming query against the query (N1QL) services.
@@ -156,7 +161,8 @@ public:
    * @since 1.4.0
    * @volatile
    */
-  [[nodiscard]] auto query_stream(std::string statement, const query_options& options = {}) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto query_stream(std::string statement,
+                                                       const query_options& options = {}) const
     -> std::future<std::pair<error, query_stream_result>>;
 
   /**
@@ -177,10 +183,10 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void search(std::string index_name,
-              search_request request,
-              const search_options& options,
-              search_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void search(std::string index_name,
+                                   search_request request,
+                                   const search_options& options,
+                                   search_handler&& handler) const;
 
   /**
    * Performs a request against the full text search services.
@@ -200,9 +206,9 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto search(std::string index_name,
-                            search_request request,
-                            const search_options& options = {}) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto search(std::string index_name,
+                                                 search_request request,
+                                                 const search_options& options = {}) const
     -> std::future<std::pair<error, search_result>>;
 
   /**
@@ -220,9 +226,9 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void analytics_query(std::string statement,
-                       const analytics_options& options,
-                       analytics_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void analytics_query(std::string statement,
+                                            const analytics_options& options,
+                                            analytics_handler&& handler) const;
 
   /**
    * Performs a query against the analytics services.
@@ -236,9 +242,9 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto analytics_query(std::string statement,
-                                     const analytics_options& options = {}) const
-    -> std::future<std::pair<error, analytics_result>>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto analytics_query(
+    std::string statement,
+    const analytics_options& options = {}) const -> std::future<std::pair<error, analytics_result>>;
 
   /**
    * Performs a streaming query against the analytics services.
@@ -253,9 +259,9 @@ public:
    * @since 1.4.0
    * @volatile
    */
-  void analytics_query_stream(std::string statement,
-                              const analytics_options& options,
-                              analytics_stream_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void analytics_query_stream(std::string statement,
+                                                   const analytics_options& options,
+                                                   analytics_stream_handler&& handler) const;
 
   /**
    * Performs a streaming query against the analytics services.
@@ -272,8 +278,9 @@ public:
    * @since 1.4.0
    * @volatile
    */
-  [[nodiscard]] auto analytics_query_stream(std::string statement,
-                                            const analytics_options& options = {}) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto analytics_query_stream(
+    std::string statement,
+    const analytics_options& options = {}) const
     -> std::future<std::pair<error, analytics_stream_result>>;
 
   /**
@@ -284,15 +291,15 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto search_indexes() const -> scope_search_index_manager;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto search_indexes() const -> scope_search_index_manager;
 
 private:
   friend class bucket;
 
-  scope(core::cluster core,
-        std::string_view bucket_name,
-        std::string_view name,
-        std::shared_ptr<crypto::manager> crypto_manager);
+  COUCHBASE_CXX_EXPORT scope(core::cluster core,
+                             std::string_view bucket_name,
+                             std::string_view name,
+                             std::shared_ptr<crypto::manager> crypto_manager);
 
   std::shared_ptr<scope_impl> impl_;
 };

@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
+
 #include <string>
 
 namespace couchbase
@@ -28,7 +30,7 @@ class cluster_options;
  * Just implement the apply function, and register it.  See @ref
  * configuration_profiles_registry#register_profile()
  */
-class configuration_profile
+class COUCHBASE_CXX_EXPORT_TYPE configuration_profile
 {
 public:
   virtual ~configuration_profile() = default;

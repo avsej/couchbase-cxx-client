@@ -19,6 +19,7 @@
 
 #include <couchbase/codec/encoded_value.hxx>
 #include <couchbase/codec/serializer_traits.hxx>
+#include <couchbase/export.hxx>
 #include <couchbase/search_query.hxx>
 
 #include <map>
@@ -51,7 +52,7 @@ class tao_json_serializer;
  * @since 1.6.0
  * @committed
  */
-class custom_score_query : public search_query
+class COUCHBASE_CXX_EXPORT_TYPE custom_score_query : public search_query
 {
 public:
   /**
@@ -140,7 +141,7 @@ public:
    * @since 1.6.0
    * @internal
    */
-  [[nodiscard]] auto encode() const -> encoded_search_query override;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto encode() const -> encoded_search_query override;
 
 private:
   // The server ignores boost for this query.

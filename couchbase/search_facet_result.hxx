@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
+
 #include <cinttypes>
 #include <string>
 
@@ -26,7 +28,7 @@ namespace couchbase
  * @since 1.0.0
  * @committed
  */
-class search_facet_result
+class COUCHBASE_CXX_EXPORT_TYPE search_facet_result
 {
 public:
   virtual ~search_facet_result() = default;

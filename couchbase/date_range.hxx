@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
+
 #include <chrono>
 #include <cstdint>
 #include <ctime>
@@ -36,19 +38,21 @@ namespace couchbase
 class date_range
 {
 public:
-  date_range(std::string name, std::string start, std::string end);
-  date_range(std::string name,
-             std::chrono::system_clock::time_point start,
-             std::chrono::system_clock::time_point end);
-  date_range(std::string name, std::tm start, std::tm end);
+  COUCHBASE_CXX_EXPORT date_range(std::string name, std::string start, std::string end);
+  COUCHBASE_CXX_EXPORT date_range(std::string name,
+                                  std::chrono::system_clock::time_point start,
+                                  std::chrono::system_clock::time_point end);
+  COUCHBASE_CXX_EXPORT date_range(std::string name, std::tm start, std::tm end);
 
-  static date_range with_start(std::string name, std::string start);
-  static date_range with_start(std::string name, std::chrono::system_clock::time_point start);
-  static date_range with_start(std::string name, std::tm start);
+  COUCHBASE_CXX_EXPORT static date_range with_start(std::string name, std::string start);
+  COUCHBASE_CXX_EXPORT static date_range with_start(std::string name,
+                                                    std::chrono::system_clock::time_point start);
+  COUCHBASE_CXX_EXPORT static date_range with_start(std::string name, std::tm start);
 
-  static date_range with_end(std::string name, std::string end);
-  static date_range with_end(std::string name, std::chrono::system_clock::time_point end);
-  static date_range with_end(std::string name, std::tm end);
+  COUCHBASE_CXX_EXPORT static date_range with_end(std::string name, std::string end);
+  COUCHBASE_CXX_EXPORT static date_range with_end(std::string name,
+                                                  std::chrono::system_clock::time_point end);
+  COUCHBASE_CXX_EXPORT static date_range with_end(std::string name, std::tm end);
 
   [[nodiscard]] auto name() const -> const std::string&
   {
@@ -66,7 +70,9 @@ public:
   }
 
 private:
-  date_range(std::string name, std::optional<std::string> start, std::optional<std::string> end);
+  COUCHBASE_CXX_EXPORT date_range(std::string name,
+                                  std::optional<std::string> start,
+                                  std::optional<std::string> end);
 
   std::string name_;
   std::optional<std::string> start_{};

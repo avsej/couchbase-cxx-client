@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
+
 #include "core/json_string.hxx"
 
 #include <tao/json/forward.hpp>
@@ -37,12 +39,12 @@ parse(const char* input, std::size_t size) -> tao::json::value;
 auto
 generate(const tao::json::value& object) -> std::string;
 
-auto
+COUCHBASE_CXX_EXPORT auto
 parse_binary(const std::vector<std::byte>& input) -> tao::json::value;
 
 // generate_binary shrinks a result whose capacity exceeds this multiple of its size.
 inline constexpr std::size_t generate_binary_max_capacity_factor{ 4 };
 
-auto
+COUCHBASE_CXX_EXPORT auto
 generate_binary(const tao::json::value& object) -> std::vector<std::byte>;
 } // namespace couchbase::core::utils::json

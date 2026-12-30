@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
 #include <couchbase/search_sort.hxx>
 #include <couchbase/search_sort_field_missing.hxx>
 #include <couchbase/search_sort_field_mode.hxx>
@@ -33,7 +34,7 @@ namespace couchbase
  *
  * @since 1.0.0
  */
-class search_sort_field : public search_sort
+class COUCHBASE_CXX_EXPORT_TYPE search_sort_field : public search_sort
 {
 public:
   explicit search_sort_field(std::string field)
@@ -56,7 +57,7 @@ public:
    * @since 1.0.0
    * @committed
    */
-  auto descending(bool desc) -> search_sort_field&;
+  COUCHBASE_CXX_EXPORT auto descending(bool desc) -> search_sort_field&;
 
   /**
    * Specifies the type of the search-order field value.
@@ -71,7 +72,7 @@ public:
    * @since 1.0.0
    * @committed
    */
-  auto type(search_sort_field_type value) -> search_sort_field&;
+  COUCHBASE_CXX_EXPORT auto type(search_sort_field_type value) -> search_sort_field&;
 
   /**
    * Specifies the search-order for index-fields that contain multiple values (in consequence of
@@ -88,7 +89,7 @@ public:
    * @since 1.0.0
    * @committed
    */
-  auto mode(search_sort_field_mode value) -> search_sort_field&;
+  COUCHBASE_CXX_EXPORT auto mode(search_sort_field_mode value) -> search_sort_field&;
 
   /**
    * Specifies the sort-procedure for documents with a missing value in a field specified for
@@ -104,7 +105,7 @@ public:
    * @since 1.0.0
    * @committed
    */
-  auto missing(search_sort_field_missing value) -> search_sort_field&;
+  COUCHBASE_CXX_EXPORT auto missing(search_sort_field_missing value) -> search_sort_field&;
 
   /**
    * @return encoded representation of the search facet.
@@ -112,7 +113,7 @@ public:
    * @since 1.0.0
    * @internal
    */
-  [[nodiscard]] auto encode() const -> encoded_search_sort override;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto encode() const -> encoded_search_sort override;
 
 private:
   std::string field_;

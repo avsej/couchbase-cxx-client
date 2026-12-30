@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
+
 #include <optional>
 #include <string_view>
 #include <vector>
@@ -43,7 +45,7 @@ enum class mutate_in_macro {
  * @since 1.0.0
  * @volatile
  */
-auto
+COUCHBASE_CXX_EXPORT auto
 to_mutate_in_macro(std::string_view input) -> std::optional<mutate_in_macro>;
 
 /**
@@ -55,6 +57,6 @@ to_mutate_in_macro(std::string_view input) -> std::optional<mutate_in_macro>;
  * @since 1.0.0
  * @volatile
  */
-auto
+COUCHBASE_CXX_EXPORT auto
 to_binary(mutate_in_macro value) -> std::vector<std::byte>;
 } // namespace couchbase::subdoc

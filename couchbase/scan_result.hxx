@@ -18,6 +18,7 @@
 #pragma once
 
 #include <couchbase/error.hxx>
+#include <couchbase/export.hxx>
 #include <couchbase/scan_result_item.hxx>
 
 #include <future>
@@ -59,7 +60,7 @@ public:
    * @since 1.0.0
    * @internal
    */
-  explicit scan_result(std::shared_ptr<internal_scan_result> internal);
+  COUCHBASE_CXX_EXPORT explicit scan_result(std::shared_ptr<internal_scan_result> internal);
 
   /**
    * Fetches the next scan result item.
@@ -69,7 +70,7 @@ public:
    * @since 1.0.0
    * @volatile
    */
-  void next(scan_item_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void next(scan_item_handler&& handler) const;
 
   /**
    * Fetches the next scan result item.
@@ -79,7 +80,8 @@ public:
    * @since 1.0.0
    * @volatile
    */
-  auto next() const -> std::future<std::pair<error, std::optional<scan_result_item>>>;
+  COUCHBASE_CXX_EXPORT auto next() const
+    -> std::future<std::pair<error, std::optional<scan_result_item>>>;
 
   /**
    * Cancels the scan.
@@ -90,7 +92,7 @@ public:
    * @since 1.0.0
    * @volatile
    */
-  void cancel();
+  COUCHBASE_CXX_EXPORT void cancel();
 
   /**
    * An iterator that can be used to iterate through all the {@link scan_result_item}s.
@@ -101,13 +103,13 @@ public:
   class iterator
   {
   public:
-    auto operator==(const iterator& other) const -> bool;
-    auto operator!=(const iterator& other) const -> bool;
-    auto operator*() -> std::pair<error, scan_result_item>;
-    auto operator++() -> iterator&;
+    COUCHBASE_CXX_EXPORT auto operator==(const iterator& other) const -> bool;
+    COUCHBASE_CXX_EXPORT auto operator!=(const iterator& other) const -> bool;
+    COUCHBASE_CXX_EXPORT auto operator*() -> std::pair<error, scan_result_item>;
+    COUCHBASE_CXX_EXPORT auto operator++() -> iterator&;
 
-    explicit iterator(std::shared_ptr<internal_scan_result> internal);
-    explicit iterator(std::pair<error, scan_result_item> item);
+    COUCHBASE_CXX_EXPORT explicit iterator(std::shared_ptr<internal_scan_result> internal);
+    COUCHBASE_CXX_EXPORT explicit iterator(std::pair<error, scan_result_item> item);
 
     using difference_type = std::ptrdiff_t;
     using value_type = scan_result_item;
@@ -116,7 +118,7 @@ public:
     using iterator_category = std::input_iterator_tag;
 
   private:
-    void fetch_item();
+    COUCHBASE_CXX_EXPORT void fetch_item();
 
     std::shared_ptr<internal_scan_result> internal_{};
     std::pair<error, scan_result_item> item_{};
@@ -130,7 +132,7 @@ public:
    * @since 1.0.0
    * @volatile
    */
-  auto begin() -> iterator;
+  COUCHBASE_CXX_EXPORT auto begin() -> iterator;
 
   /**
    * Returns an iterator to the end.
@@ -140,7 +142,7 @@ public:
    * @since 1.0.0
    * @volatile
    */
-  auto end() -> iterator;
+  COUCHBASE_CXX_EXPORT auto end() -> iterator;
 
 private:
   std::shared_ptr<internal_scan_result> internal_{};

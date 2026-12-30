@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
+
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -30,7 +32,7 @@ struct encoded_search_facet;
 /**
  * Base class for full text facets of search queries.
  */
-class search_facet
+class COUCHBASE_CXX_EXPORT_TYPE search_facet
 {
 public:
   virtual ~search_facet() = default;

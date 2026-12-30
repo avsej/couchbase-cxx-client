@@ -21,6 +21,7 @@
 #include <couchbase/analytics_row.hxx>
 #include <couchbase/codec/encoded_value.hxx>
 #include <couchbase/error.hxx>
+#include <couchbase/export.hxx>
 
 #include <functional>
 #include <future>
@@ -83,7 +84,8 @@ public:
    * @since 1.4.0
    * @internal
    */
-  explicit analytics_stream_result(std::shared_ptr<internal_analytics_stream_result> internal);
+  COUCHBASE_CXX_EXPORT explicit analytics_stream_result(
+    std::shared_ptr<internal_analytics_stream_result> internal);
 
   /**
    * Fetches the next row asynchronously, invoking the handler when ready.
@@ -98,7 +100,7 @@ public:
    * @since 1.4.0
    * @volatile
    */
-  void next(analytics_row_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void next(analytics_row_handler&& handler) const;
 
   /**
    * Fetches the next row, returning a future.
@@ -110,7 +112,8 @@ public:
    * @since 1.4.0
    * @volatile
    */
-  [[nodiscard]] auto next() const -> std::future<std::pair<error, std::optional<analytics_row>>>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto next() const
+    -> std::future<std::pair<error, std::optional<analytics_row>>>;
 
   /**
    * Returns the analytics signature captured from the response metadata, if present.
@@ -125,7 +128,7 @@ public:
    * @since 1.4.0
    * @volatile
    */
-  [[nodiscard]] auto signature() const -> std::optional<codec::binary>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto signature() const -> std::optional<codec::binary>;
 
   /**
    * Returns the analytics metadata.
@@ -140,7 +143,8 @@ public:
    * @since 1.4.0
    * @volatile
    */
-  [[nodiscard]] auto meta_data() const -> std::future<std::pair<error, analytics_meta_data>>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto meta_data() const
+    -> std::future<std::pair<error, analytics_meta_data>>;
 
   /**
    * Cancels the stream and closes the underlying HTTP connection.
@@ -153,7 +157,7 @@ public:
    * @since 1.4.0
    * @volatile
    */
-  void cancel() const;
+  COUCHBASE_CXX_EXPORT void cancel() const;
 
   /**
    * Sentinel returned by @ref end(). An @ref iterator compares equal to it once the stream has been
@@ -187,8 +191,8 @@ public:
   class iterator
   {
   public:
-    auto operator*() const -> std::pair<error, analytics_row>;
-    auto operator++() -> iterator&;
+    COUCHBASE_CXX_EXPORT auto operator*() const -> std::pair<error, analytics_row>;
+    COUCHBASE_CXX_EXPORT auto operator++() -> iterator&;
 
     /**
      * Constructs an iterator over an internal result; prefer @ref begin().
@@ -196,7 +200,8 @@ public:
      * @since 1.4.0
      * @internal
      */
-    explicit iterator(std::shared_ptr<internal_analytics_stream_result> internal);
+    COUCHBASE_CXX_EXPORT explicit iterator(
+      std::shared_ptr<internal_analytics_stream_result> internal);
 
     /**
      * Compares an iterator against the end sentinel. Provided in both argument orders (and as
@@ -230,7 +235,7 @@ public:
     // trusts iterator_traits. Range-based for needs none of these typedefs.
 
   private:
-    void fetch_item();
+    COUCHBASE_CXX_EXPORT void fetch_item();
 
     std::shared_ptr<internal_analytics_stream_result> internal_{};
     std::pair<error, analytics_row> item_{};
@@ -248,7 +253,7 @@ public:
    * @since 1.4.0
    * @volatile
    */
-  [[nodiscard]] auto begin() const -> iterator;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto begin() const -> iterator;
 
   /**
    * Returns the end sentinel.
@@ -258,7 +263,7 @@ public:
    * @since 1.4.0
    * @volatile
    */
-  [[nodiscard]] auto end() const -> end_sentinel;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto end() const -> end_sentinel;
 
 private:
   std::shared_ptr<internal_analytics_stream_result> internal_{};

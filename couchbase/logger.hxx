@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
+
 #include <exception>
 #include <functional>
 #include <string>
@@ -45,7 +47,7 @@ struct log_location {
  * Thrown when the file of a logger cannot be opened. what() names the file and the error of the
  * operating system.
  */
-class initialization_error : public std::exception
+class COUCHBASE_CXX_EXPORT_TYPE initialization_error : public std::exception
 {
 public:
   explicit initialization_error(std::string message)
@@ -68,10 +70,10 @@ using log_callback = std::function<void(std::string_view, log_level, log_locatio
  * Sends every SDK log line to @p callback, which filters by level itself. It replaces the logger
  * that @ref cluster::connect() installs when no logging is configured.
  */
-void
+COUCHBASE_CXX_EXPORT void
 register_log_callback(const log_callback& callback);
 
-void
+COUCHBASE_CXX_EXPORT void
 unregister_log_callback();
 
 /**
@@ -81,7 +83,7 @@ unregister_log_callback();
  * has returned, @ref cluster::connect() installs no logger. While the level is off it writes no
  * warning; after a later call with another level it writes the warning instead.
  */
-void
+COUCHBASE_CXX_EXPORT void
 set_level(log_level level);
 
 /**
@@ -97,7 +99,7 @@ set_level(log_level level);
  * standard error is closed or is a pipe that is full or has no reader. To run without SDK logging
  * and without the warning, call @ref set_level() with @ref log_level::off.
  */
-void
+COUCHBASE_CXX_EXPORT void
 initialize_console_logger();
 
 /**
@@ -108,7 +110,7 @@ initialize_console_logger();
  * @throws initialization_error if the file cannot be opened. A logger installed before stays in
  * place.
  */
-void
+COUCHBASE_CXX_EXPORT void
 initialize_file_logger(std::string_view filename);
 
 /**
@@ -123,12 +125,12 @@ initialize_file_logger(std::string_view filename);
  * @throws initialization_error if @p filename is empty or the file cannot be opened. A protocol
  * logger installed before stays in place.
  */
-void
+COUCHBASE_CXX_EXPORT void
 initialize_protocol_logger(std::string_view filename);
 
-void
+COUCHBASE_CXX_EXPORT void
 flush_all_loggers();
 
-void
+COUCHBASE_CXX_EXPORT void
 shutdown_all_loggers();
 } // namespace couchbase::logger

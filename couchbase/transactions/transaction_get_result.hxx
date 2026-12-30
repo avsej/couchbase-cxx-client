@@ -20,6 +20,7 @@
 #include <couchbase/cas.hxx>
 #include <couchbase/codec/lenient_json_transcoder.hxx>
 #include <couchbase/collection.hxx>
+#include <couchbase/export.hxx>
 #include <couchbase/result.hxx>
 
 // forward declarations...
@@ -59,7 +60,7 @@ public:
   /**
    * @private
    */
-  transaction_get_result();
+  COUCHBASE_CXX_EXPORT transaction_get_result();
 
   /**
    * Content of the document.
@@ -105,7 +106,7 @@ public:
    *
    * @return the id of this document.
    */
-  [[nodiscard]] auto id() const -> const std::string&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto id() const -> const std::string&;
 
 private:
   std::shared_ptr<couchbase::core::transactions::transaction_get_result> base_{};
@@ -116,14 +117,14 @@ private:
   {
   }
 
-  [[nodiscard]] auto content() const -> const codec::encoded_value&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto content() const -> const codec::encoded_value&;
 
   friend class couchbase::core::transactions::transaction_get_result;
   friend class couchbase::core::transactions::attempt_context_impl;
 
-  [[nodiscard]] auto bucket() const -> const std::string&;
-  [[nodiscard]] auto scope() const -> const std::string&;
-  [[nodiscard]] auto collection() const -> const std::string&;
-  [[nodiscard]] auto cas() const -> couchbase::cas;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto bucket() const -> const std::string&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto scope() const -> const std::string&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto collection() const -> const std::string&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto cas() const -> couchbase::cas;
 };
 } // namespace couchbase::transactions

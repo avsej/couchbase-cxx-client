@@ -122,6 +122,9 @@ option(COUCHBASE_CXX_CLIENT_BUILD_COUCHBASE2
 option(COUCHBASE_CXX_CLIENT_PACKAGE_BUILD
        "Resolve and link the vendored dependencies the way the redistributable packages do" FALSE)
 
+  endforeach()
+endif()
+
 include(cmake/ThirdPartyDependencies.cmake)
 
 if(COUCHBASE_CXX_CLIENT_BUILD_COUCHBASE2)
@@ -564,11 +567,38 @@ if(COUCHBASE_CXX_CLIENT_BUILD_COUCHBASE2)
 endif()
 
 set(couchbase_cxx_client_LIBRARIES)
+set(couchbase_cxx_client_OBJECT_LIBRARIES)
 set(couchbase_cxx_client_DEFAULT_LIBRARY)
 
-add_library(couchbase_cxx_client_objects OBJECT ${couchbase_cxx_client_FILES})
-
 option(COUCHBASE_CXX_CLIENT_BUILD_STATIC "Build with static library" ${COUCHBASE_CXX_CLIENT_MASTER_PROJECT})
+option(COUCHBASE_CXX_CLIENT_BUILD_SHARED "Build with shared library" ${COUCHBASE_CXX_CLIENT_MASTER_PROJECT})
+
+set(_couchbase_build_shared FALSE)
+if(COUCHBASE_CXX_CLIENT_BUILD_SHARED OR BUILD_SHARED_LIBS)
+  set(_couchbase_build_shared TRUE)
+endif()
+
+add_library(couchbase_cxx_client_objects OBJECT ${couchbase_cxx_client_FILES})
+list(APPEND couchbase_cxx_client_OBJECT_LIBRARIES couchbase_cxx_client_objects)
+
+# On Windows, __declspec(dllexport) embeds /EXPORT directives into .obj files. Keep static objects
+# free of /EXPORT so executables and DLLs linking couchbase_cxx_client_static.lib do not inherit an
+# unintended PE export table.
+set(_couchbase_shared_objects_target couchbase_cxx_client_objects)
+if(WIN32)
+  if(COUCHBASE_CXX_CLIENT_BUILD_STATIC AND _couchbase_build_shared)
+    target_compile_definitions(couchbase_cxx_client_objects PRIVATE COUCHBASE_CXX_CLIENT_STATIC)
+    add_library(couchbase_cxx_client_shared_objects OBJECT ${couchbase_cxx_client_FILES})
+    target_compile_definitions(couchbase_cxx_client_shared_objects PRIVATE COUCHBASE_CXX_CLIENT_EXPORTS)
+    list(APPEND couchbase_cxx_client_OBJECT_LIBRARIES couchbase_cxx_client_shared_objects)
+    set(_couchbase_shared_objects_target couchbase_cxx_client_shared_objects)
+  elseif(COUCHBASE_CXX_CLIENT_BUILD_STATIC)
+    target_compile_definitions(couchbase_cxx_client_objects PRIVATE COUCHBASE_CXX_CLIENT_STATIC)
+  elseif(_couchbase_build_shared)
+    target_compile_definitions(couchbase_cxx_client_objects PRIVATE COUCHBASE_CXX_CLIENT_EXPORTS)
+  endif()
+endif()
+
 if(COUCHBASE_CXX_CLIENT_BUILD_STATIC)
   add_library(
     couchbase_cxx_client_static_intermediate STATIC
@@ -577,6 +607,7 @@ if(COUCHBASE_CXX_CLIENT_BUILD_STATIC)
   add_library(couchbase_cxx_client::couchbase_cxx_client_static_intermediate ALIAS
               couchbase_cxx_client_static_intermediate)
   target_compile_definitions(couchbase_cxx_client_static_intermediate PRIVATE COUCHBASE_CXX_CLIENT_STATIC_TARGET)
+  target_compile_definitions(couchbase_cxx_client_static_intermediate PUBLIC COUCHBASE_CXX_CLIENT_STATIC)
 
   option(COUCHBASE_CXX_CLIENT_STATIC_STDLIB "Statically link C++ standard library" FALSE)
   if("${CMAKE_CXX_COMPILER_ID}" STREQUAL "GNU")
@@ -590,13 +621,13 @@ if(COUCHBASE_CXX_CLIENT_BUILD_STATIC)
   set(couchbase_cxx_client_DEFAULT_LIBRARY couchbase_cxx_client::couchbase_cxx_client_static)
 endif()
 
-option(COUCHBASE_CXX_CLIENT_BUILD_SHARED "Build with shared library" ${COUCHBASE_CXX_CLIENT_MASTER_PROJECT})
-if(COUCHBASE_CXX_CLIENT_BUILD_SHARED OR BUILD_SHARED_LIBS)
+if(_couchbase_build_shared)
   add_library(
     couchbase_cxx_client SHARED
-    $<TARGET_OBJECTS:couchbase_cxx_client_objects>
+    $<TARGET_OBJECTS:${_couchbase_shared_objects_target}>
     core/meta/version.cxx)
   add_library(couchbase_cxx_client::couchbase_cxx_client ALIAS couchbase_cxx_client)
+  target_compile_definitions(couchbase_cxx_client PRIVATE COUCHBASE_CXX_CLIENT_EXPORTS)
 
   # The soname carries MAJOR.MINOR. A patch release keeps the ABI, so a binary linked against one
   # MAJOR.MINOR release loads every later patch of it; a minor release may change the ABI and the soname.
@@ -637,7 +668,7 @@ if(NOT couchbase_cxx_client_DEFAULT_LIBRARY)
 have to be selected")
 endif()
 
-foreach(TARGET couchbase_cxx_client_objects ${couchbase_cxx_client_LIBRARIES})
+foreach(TARGET ${couchbase_cxx_client_OBJECT_LIBRARIES} ${couchbase_cxx_client_LIBRARIES})
   include(cmake/DetectStandardFilesystem.cmake)
   couchbase_cxx_check_filesystem(
     ${TARGET}
@@ -669,7 +700,7 @@ foreach(TARGET couchbase_cxx_client_objects ${couchbase_cxx_client_LIBRARIES})
   enable_profiler(${TARGET})
   set_project_warnings(${TARGET})
   set_project_options(${TARGET})
-  target_link_libraries(${TARGET} PUBLIC $<BUILD_INTERFACE:spdlog::spdlog>)
+  target_link_libraries(${TARGET} PRIVATE $<BUILD_INTERFACE:spdlog::spdlog>)
   target_link_libraries(
     ${TARGET}
     PRIVATE $<BUILD_INTERFACE:llhttp::llhttp>

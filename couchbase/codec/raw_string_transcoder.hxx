@@ -21,6 +21,7 @@
 #include <couchbase/codec/encoded_value.hxx>
 #include <couchbase/codec/transcoder_traits.hxx>
 #include <couchbase/error_codes.hxx>
+#include <couchbase/export.hxx>
 
 #include <cstddef>
 #include <string>
@@ -33,7 +34,7 @@ namespace couchbase
 #ifndef COUCHBASE_CXX_CLIENT_DOXYGEN
 namespace core::utils
 {
-auto
+COUCHBASE_CXX_EXPORT auto
 to_binary(std::string_view value) noexcept -> std::vector<std::byte>;
 } // namespace core::utils
 #endif

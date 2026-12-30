@@ -15,6 +15,7 @@
  */
 #pragma once
 
+#include <couchbase/export.hxx>
 #include <couchbase/transactions/transaction_get_multi_options.hxx>
 #include <couchbase/transactions/transaction_get_multi_replicas_from_preferred_server_group_options.hxx>
 #include <couchbase/transactions/transaction_get_multi_replicas_from_preferred_server_group_result.hxx>
@@ -43,7 +44,7 @@ namespace transactions
  * @snippet{trimleft} test/test_transaction_examples.cxx simple-blocking-txn
  */
 
-class attempt_context
+class COUCHBASE_CXX_EXPORT_TYPE attempt_context
 {
 public:
   /**
@@ -202,7 +203,8 @@ public:
    * @return The result of the operation, with is an @ref error and a @ref
    * transaction_query_result.
    */
-  auto query(const std::string& statement, const transaction_query_options& options = {})
+  COUCHBASE_CXX_EXPORT auto query(const std::string& statement,
+                                  const transaction_query_options& options = {})
     -> std::pair<error, transaction_query_result>;
 
   /**
@@ -214,9 +216,9 @@ public:
    * @return The result of the operation, with is an @ref error and a @ref
    * transaction_query_result.
    */
-  auto query(const scope& scope,
-             const std::string& statement,
-             const transaction_query_options& opts = {})
+  COUCHBASE_CXX_EXPORT auto query(const scope& scope,
+                                  const std::string& statement,
+                                  const transaction_query_options& opts = {})
     -> std::pair<error, transaction_query_result>;
 
   virtual ~attempt_context() = default;

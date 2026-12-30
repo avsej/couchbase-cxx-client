@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
 #include <couchbase/search_query.hxx>
 
 #include <string>
@@ -47,7 +48,7 @@ namespace couchbase
  * @since 1.0.0
  * @committed
  */
-class query_string_query : public search_query
+class COUCHBASE_CXX_EXPORT_TYPE query_string_query : public search_query
 {
 public:
   /**
@@ -69,7 +70,7 @@ public:
    * @since 1.0.0
    * @internal
    */
-  [[nodiscard]] auto encode() const -> encoded_search_query override;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto encode() const -> encoded_search_query override;
 
 private:
   std::string query_;

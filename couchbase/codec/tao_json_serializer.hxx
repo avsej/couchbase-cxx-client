@@ -20,6 +20,7 @@
 #include <couchbase/codec/encoded_value.hxx>
 #include <couchbase/codec/serializer_traits.hxx>
 #include <couchbase/error_codes.hxx>
+#include <couchbase/export.hxx>
 
 #include <tao/json/value.hpp>
 
@@ -28,10 +29,10 @@ namespace couchbase
 #ifndef COUCHBASE_CXX_CLIENT_DOXYGEN
 namespace core::utils::json
 {
-auto
+COUCHBASE_CXX_EXPORT auto
 generate_binary(const tao::json::value& object) -> std::vector<std::byte>;
 
-auto
+COUCHBASE_CXX_EXPORT auto
 parse_binary(const std::vector<std::byte>& input) -> tao::json::value;
 } // namespace core::utils::json
 #endif

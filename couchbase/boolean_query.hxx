@@ -19,6 +19,7 @@
 
 #include <couchbase/conjunction_query.hxx>
 #include <couchbase/disjunction_query.hxx>
+#include <couchbase/export.hxx>
 #include <couchbase/match_all_query.hxx>
 #include <couchbase/match_none_query.hxx>
 #include <couchbase/search_query.hxx>
@@ -59,7 +60,7 @@ namespace couchbase
  * @since 1.0.0
  * @committed
  */
-class boolean_query : public search_query
+class COUCHBASE_CXX_EXPORT_TYPE boolean_query : public search_query
 {
 public:
   /**
@@ -222,7 +223,7 @@ public:
    * @since 1.0.0
    * @internal
    */
-  [[nodiscard]] auto encode() const -> encoded_search_query override;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto encode() const -> encoded_search_query override;
 
 private:
   std::optional<conjunction_query> must_{};

@@ -26,6 +26,7 @@
 #include <couchbase/conversational_resume_options.hxx>
 #include <couchbase/conversational_stream_result.hxx>
 #include <couchbase/error.hxx>
+#include <couchbase/export.hxx>
 
 #include <functional>
 #include <future>
@@ -79,8 +80,9 @@ public:
    * @since 1.6.0
    * @internal
    */
-  conversational_query_chat(std::shared_ptr<core::impl::conversational_query_impl> impl,
-                            std::shared_ptr<core::impl::chat_state> state);
+  COUCHBASE_CXX_EXPORT conversational_query_chat(
+    std::shared_ptr<core::impl::conversational_query_impl> impl,
+    std::shared_ptr<core::impl::chat_state> state);
 
   /**
    * Asks the chat a question and buffers the rows.
@@ -88,9 +90,9 @@ public:
    * @since 1.6.0
    * @committed
    */
-  void ask(std::string prompt,
-           const conversational_ask_options& options,
-           conversational_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void ask(std::string prompt,
+                                const conversational_ask_options& options,
+                                conversational_handler&& handler) const;
 
   /**
    * Asks the chat a question and buffers the rows.
@@ -98,7 +100,8 @@ public:
    * @since 1.6.0
    * @committed
    */
-  [[nodiscard]] auto ask(std::string prompt, const conversational_ask_options& options = {}) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto ask(std::string prompt,
+                                              const conversational_ask_options& options = {}) const
     -> std::future<std::pair<error, conversational_result>>;
 
   /**
@@ -107,9 +110,9 @@ public:
    * @since 1.6.0
    * @committed
    */
-  void ask_stream(std::string prompt,
-                  const conversational_ask_options& options,
-                  conversational_stream_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void ask_stream(std::string prompt,
+                                       const conversational_ask_options& options,
+                                       conversational_stream_handler&& handler) const;
 
   /**
    * Asks the chat a question and streams the rows.
@@ -117,9 +120,9 @@ public:
    * @since 1.6.0
    * @committed
    */
-  [[nodiscard]] auto ask_stream(std::string prompt,
-                                const conversational_ask_options& options = {}) const
-    -> std::future<std::pair<error, conversational_stream_result>>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto ask_stream(std::string prompt,
+                                                     const conversational_ask_options& options = {})
+    const -> std::future<std::pair<error, conversational_stream_result>>;
 
   /**
    * Pauses the chat. A paused chat keeps its history and can be resumed on any Query node.
@@ -127,8 +130,8 @@ public:
    * @since 1.6.0
    * @committed
    */
-  void pause(const conversational_pause_options& options,
-             conversational_meta_data_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void pause(const conversational_pause_options& options,
+                                  conversational_meta_data_handler&& handler) const;
 
   /**
    * Pauses the chat. A paused chat keeps its history and can be resumed on any Query node.
@@ -136,8 +139,8 @@ public:
    * @since 1.6.0
    * @committed
    */
-  [[nodiscard]] auto pause(const conversational_pause_options& options = {}) const
-    -> std::future<std::pair<error, conversational_meta_data>>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto pause(const conversational_pause_options& options = {})
+    const -> std::future<std::pair<error, conversational_meta_data>>;
 
   /**
    * Resumes a paused chat.
@@ -145,8 +148,8 @@ public:
    * @since 1.6.0
    * @committed
    */
-  void resume(const conversational_resume_options& options,
-              conversational_meta_data_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void resume(const conversational_resume_options& options,
+                                   conversational_meta_data_handler&& handler) const;
 
   /**
    * Resumes a paused chat.
@@ -154,8 +157,8 @@ public:
    * @since 1.6.0
    * @committed
    */
-  [[nodiscard]] auto resume(const conversational_resume_options& options = {}) const
-    -> std::future<std::pair<error, conversational_meta_data>>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto resume(const conversational_resume_options& options = {})
+    const -> std::future<std::pair<error, conversational_meta_data>>;
 
   /**
    * Ends the chat. After it succeeds, the chat and its copies refuse every operation.
@@ -163,8 +166,8 @@ public:
    * @since 1.6.0
    * @committed
    */
-  void end(const conversational_end_options& options,
-           conversational_meta_data_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void end(const conversational_end_options& options,
+                                conversational_meta_data_handler&& handler) const;
 
   /**
    * Ends the chat. After it succeeds, the chat and its copies refuse every operation.
@@ -172,7 +175,7 @@ public:
    * @since 1.6.0
    * @committed
    */
-  [[nodiscard]] auto end(const conversational_end_options& options = {}) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto end(const conversational_end_options& options = {}) const
     -> std::future<std::pair<error, conversational_meta_data>>;
 
   /**
@@ -182,7 +185,8 @@ public:
    * @since 1.6.0
    * @committed
    */
-  [[nodiscard]] auto handle() const -> std::pair<error, conversational_query_chat_handle>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto handle() const
+    -> std::pair<error, conversational_query_chat_handle>;
 
 private:
 #ifndef COUCHBASE_CXX_CLIENT_DOXYGEN

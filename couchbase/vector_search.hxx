@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
 #include <couchbase/vector_query.hxx>
 #include <couchbase/vector_search_options.hxx>
 
@@ -80,7 +81,7 @@ public:
    * @since 1.0.0
    * @internal
    */
-  [[nodiscard]] auto encode() const -> encoded_search_query;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto encode() const -> encoded_search_query;
 
 private:
   std::vector<vector_query> vector_queries_;

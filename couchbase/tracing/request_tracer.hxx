@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
 #include <couchbase/tracing/request_span.hxx>
 
 #include <memory>
@@ -24,7 +25,7 @@
 
 namespace couchbase::tracing
 {
-class request_tracer
+class COUCHBASE_CXX_EXPORT_TYPE request_tracer
 {
 public:
   request_tracer() = default;

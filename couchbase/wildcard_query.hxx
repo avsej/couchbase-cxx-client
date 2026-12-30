@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
 #include <couchbase/search_query.hxx>
 
 #include <optional>
@@ -37,7 +38,7 @@ namespace couchbase
  * @since 1.0.0
  * @committed
  */
-class wildcard_query : public search_query
+class COUCHBASE_CXX_EXPORT_TYPE wildcard_query : public search_query
 {
 public:
   /**
@@ -75,7 +76,7 @@ public:
    * @since 1.0.0
    * @internal
    */
-  [[nodiscard]] auto encode() const -> encoded_search_query override;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto encode() const -> encoded_search_query override;
 
 private:
   std::string wildcard_;

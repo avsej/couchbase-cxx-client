@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
 #include <couchbase/search_sort.hxx>
 
 namespace couchbase
@@ -28,7 +29,7 @@ namespace couchbase
  *
  * @since 1.0.0
  */
-class search_sort_score : public search_sort
+class COUCHBASE_CXX_EXPORT_TYPE search_sort_score : public search_sort
 {
 public:
   search_sort_score() = default;
@@ -47,7 +48,7 @@ public:
    * @since 1.0.0
    * @committed
    */
-  auto descending(bool desc) -> search_sort_score&;
+  COUCHBASE_CXX_EXPORT auto descending(bool desc) -> search_sort_score&;
 
   /**
    * @return encoded representation of the search facet.
@@ -55,6 +56,6 @@ public:
    * @since 1.0.0
    * @internal
    */
-  [[nodiscard]] auto encode() const -> encoded_search_sort override;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto encode() const -> encoded_search_sort override;
 };
 } // namespace couchbase

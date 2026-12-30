@@ -20,6 +20,7 @@
 #include <couchbase/create_bucket_options.hxx>
 #include <couchbase/drop_bucket_options.hxx>
 #include <couchbase/error.hxx>
+#include <couchbase/export.hxx>
 #include <couchbase/flush_bucket_options.hxx>
 #include <couchbase/get_all_buckets_options.hxx>
 #include <couchbase/get_bucket_options.hxx>
@@ -56,12 +57,13 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void get_bucket(std::string bucket_name,
-                  const get_bucket_options& options,
-                  get_bucket_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void get_bucket(std::string bucket_name,
+                                       const get_bucket_options& options,
+                                       get_bucket_handler&& handler) const;
 
-  [[nodiscard]] auto get_bucket(std::string bucket_name, const get_bucket_options& options = {})
-    const -> std::future<std::pair<error, management::cluster::bucket_settings>>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto get_bucket(std::string bucket_name,
+                                                     const get_bucket_options& options = {}) const
+    -> std::future<std::pair<error, management::cluster::bucket_settings>>;
 
   /**
    * Get all buckets on the cluster
@@ -72,10 +74,11 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void get_all_buckets(const get_all_buckets_options& options,
-                       get_all_buckets_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void get_all_buckets(const get_all_buckets_options& options,
+                                            get_all_buckets_handler&& handler) const;
 
-  [[nodiscard]] auto get_all_buckets(const get_all_buckets_options& options = {}) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto get_all_buckets(
+    const get_all_buckets_options& options = {}) const
     -> std::future<std::pair<error, std::vector<management::cluster::bucket_settings>>>;
 
   /**
@@ -85,13 +88,14 @@ public:
    * @param options optional parameters
    * @param handler handler that implements @ref create_bucket_handler
    */
-  void create_bucket(const management::cluster::bucket_settings& bucket_settings,
-                     const create_bucket_options& options,
-                     create_bucket_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void create_bucket(
+    const management::cluster::bucket_settings& bucket_settings,
+    const create_bucket_options& options,
+    create_bucket_handler&& handler) const;
 
-  [[nodiscard]] auto create_bucket(const management::cluster::bucket_settings& bucket_settings,
-                                   const create_bucket_options& options = {}) const
-    -> std::future<error>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto create_bucket(
+    const management::cluster::bucket_settings& bucket_settings,
+    const create_bucket_options& options = {}) const -> std::future<error>;
 
   /**
    * Update an existing bucket
@@ -100,13 +104,14 @@ public:
    * @param options optional parameters
    * @param handler handler that implements @ref update_bucket_handler
    */
-  void update_bucket(const management::cluster::bucket_settings& bucket_settings,
-                     const update_bucket_options& options,
-                     update_bucket_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void update_bucket(
+    const management::cluster::bucket_settings& bucket_settings,
+    const update_bucket_options& options,
+    update_bucket_handler&& handler) const;
 
-  [[nodiscard]] auto update_bucket(const management::cluster::bucket_settings& bucket_settings,
-                                   const update_bucket_options& options = {}) const
-    -> std::future<error>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto update_bucket(
+    const management::cluster::bucket_settings& bucket_settings,
+    const update_bucket_options& options = {}) const -> std::future<error>;
 
   /**
    * Drop an existing bucket
@@ -115,12 +120,13 @@ public:
    * @param options optional parameters
    * @param handler handler that implements @ref drop_bucket_handler
    */
-  void drop_bucket(std::string bucket_name,
-                   const drop_bucket_options& options,
-                   drop_bucket_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void drop_bucket(std::string bucket_name,
+                                        const drop_bucket_options& options,
+                                        drop_bucket_handler&& handler) const;
 
-  [[nodiscard]] auto drop_bucket(std::string bucket_name, const drop_bucket_options& options = {})
-    const -> std::future<error>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto drop_bucket(std::string bucket_name,
+                                                      const drop_bucket_options& options = {}) const
+    -> std::future<error>;
 
   /**
    * Flush an existing bucket
@@ -129,17 +135,18 @@ public:
    * @param options optional parameters
    * @param handler handler that implements @ref flush_bucket_handler
    */
-  void flush_bucket(std::string bucket_name,
-                    const flush_bucket_options& options,
-                    flush_bucket_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void flush_bucket(std::string bucket_name,
+                                         const flush_bucket_options& options,
+                                         flush_bucket_handler&& handler) const;
 
-  [[nodiscard]] auto flush_bucket(std::string bucket_name, const flush_bucket_options& options = {})
-    const -> std::future<error>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto flush_bucket(
+    std::string bucket_name,
+    const flush_bucket_options& options = {}) const -> std::future<error>;
 
 private:
   friend class cluster;
 
-  explicit bucket_manager(core::cluster core);
+  COUCHBASE_CXX_EXPORT explicit bucket_manager(core::cluster core);
 
   std::shared_ptr<bucket_manager_impl> impl_;
 };

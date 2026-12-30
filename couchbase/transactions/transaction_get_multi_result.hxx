@@ -16,6 +16,7 @@
 #pragma once
 
 #include <couchbase/codec/lenient_json_transcoder.hxx>
+#include <couchbase/export.hxx>
 
 #include <cstddef>
 #include <optional>
@@ -102,7 +103,8 @@ private:
   {
   }
 
-  [[nodiscard]] auto content_at(std::size_t spec_index) const -> const codec::encoded_value&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto content_at(std::size_t spec_index) const
+    -> const codec::encoded_value&;
 
   std::vector<std::optional<codec::encoded_value>> content_;
 };

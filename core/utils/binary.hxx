@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
+
 #include <algorithm>
 #include <cstddef>
 #include <iterator>
@@ -41,7 +43,7 @@ to_binary(const T* data, const std::size_t size) noexcept -> binary
   return copy;
 }
 
-[[nodiscard]] auto
+[[nodiscard]] COUCHBASE_CXX_EXPORT auto
 to_binary(std::string_view value) noexcept -> binary;
 
 template<typename InputIterator, typename OutputIterator>

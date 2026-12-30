@@ -22,6 +22,7 @@
 #include <couchbase/create_query_index_options.hxx>
 #include <couchbase/drop_primary_query_index_options.hxx>
 #include <couchbase/drop_query_index_options.hxx>
+#include <couchbase/export.hxx>
 #include <couchbase/get_all_query_indexes_options.hxx>
 #include <couchbase/management/query_index.hxx>
 #include <couchbase/watch_query_indexes_options.hxx>
@@ -58,9 +59,9 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void get_all_indexes(const std::string& bucket_name,
-                       const get_all_query_indexes_options& options,
-                       get_all_query_indexes_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void get_all_indexes(const std::string& bucket_name,
+                                            const get_all_query_indexes_options& options,
+                                            get_all_query_indexes_handler&& handler) const;
 
   /**
    * Get all indexes within a bucket.
@@ -72,8 +73,9 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto get_all_indexes(const std::string& bucket_name,
-                                     const get_all_query_indexes_options& options) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto get_all_indexes(
+    const std::string& bucket_name,
+    const get_all_query_indexes_options& options) const
     -> std::future<std::pair<error, std::vector<management::query_index>>>;
 
   /**
@@ -88,11 +90,11 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void create_index(const std::string& bucket_name,
-                    std::string index_name,
-                    std::vector<std::string> keys,
-                    const create_query_index_options& options,
-                    create_query_index_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void create_index(const std::string& bucket_name,
+                                         std::string index_name,
+                                         std::vector<std::string> keys,
+                                         const create_query_index_options& options,
+                                         create_query_index_handler&& handler) const;
 
   /**
    * Create an index on a bucket.
@@ -106,11 +108,11 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto create_index(const std::string& bucket_name,
-                                  std::string index_name,
-                                  std::vector<std::string> keys,
-                                  const create_query_index_options& options) const
-    -> std::future<error>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto create_index(
+    const std::string& bucket_name,
+    std::string index_name,
+    std::vector<std::string> keys,
+    const create_query_index_options& options) const -> std::future<error>;
 
   /**
    * Create a primary index on a bucket.
@@ -122,9 +124,10 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void create_primary_index(const std::string& bucket_name,
-                            const create_primary_query_index_options& options,
-                            create_primary_query_index_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void create_primary_index(
+    const std::string& bucket_name,
+    const create_primary_query_index_options& options,
+    create_primary_query_index_handler&& handler) const;
 
   /**
    * Create a primary index on a bucket.
@@ -136,9 +139,9 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto create_primary_index(const std::string& bucket_name,
-                                          const create_primary_query_index_options& options) const
-    -> std::future<error>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto create_primary_index(
+    const std::string& bucket_name,
+    const create_primary_query_index_options& options) const -> std::future<error>;
 
   /**
    * Drop primary index on a bucket.
@@ -150,9 +153,9 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void drop_primary_index(const std::string& bucket_name,
-                          const drop_primary_query_index_options& options,
-                          drop_primary_query_index_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void drop_primary_index(const std::string& bucket_name,
+                                               const drop_primary_query_index_options& options,
+                                               drop_primary_query_index_handler&& handler) const;
 
   /**
    * Drop primary index on a bucket.
@@ -164,9 +167,9 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto drop_primary_index(const std::string& bucket_name,
-                                        const drop_primary_query_index_options& options) const
-    -> std::future<error>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto drop_primary_index(
+    const std::string& bucket_name,
+    const drop_primary_query_index_options& options) const -> std::future<error>;
 
   /**
    * Drop specified query index.
@@ -179,10 +182,10 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void drop_index(const std::string& bucket_name,
-                  std::string index_name,
-                  const drop_query_index_options& options,
-                  drop_query_index_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void drop_index(const std::string& bucket_name,
+                                       std::string index_name,
+                                       const drop_query_index_options& options,
+                                       drop_query_index_handler&& handler) const;
 
   /**
    * Drop specified query index.
@@ -195,9 +198,9 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto drop_index(const std::string& bucket_name,
-                                std::string index_name,
-                                const drop_query_index_options& options) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto drop_index(const std::string& bucket_name,
+                                                     std::string index_name,
+                                                     const drop_query_index_options& options) const
     -> std::future<error>;
 
   /**
@@ -212,9 +215,10 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void build_deferred_indexes(const std::string& bucket_name,
-                              const build_query_index_options& options,
-                              build_deferred_query_indexes_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void build_deferred_indexes(
+    const std::string& bucket_name,
+    const build_query_index_options& options,
+    build_deferred_query_indexes_handler&& handler) const;
 
   /**
    * Builds all currently deferred indexes.
@@ -228,9 +232,9 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto build_deferred_indexes(const std::string& bucket_name,
-                                            const build_query_index_options& options) const
-    -> std::future<error>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto build_deferred_indexes(
+    const std::string& bucket_name,
+    const build_query_index_options& options) const -> std::future<error>;
 
   /**
    * Polls the state of a set of indexes, until they all are online.
@@ -243,10 +247,10 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void watch_indexes(const std::string& bucket_name,
-                     std::vector<std::string> index_names,
-                     const watch_query_indexes_options& options,
-                     watch_query_indexes_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void watch_indexes(const std::string& bucket_name,
+                                          std::vector<std::string> index_names,
+                                          const watch_query_indexes_options& options,
+                                          watch_query_indexes_handler&& handler) const;
 
   /**
    * Polls the state of a set of indexes, until they all are online.
@@ -259,15 +263,15 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto watch_indexes(const std::string& bucket_name,
-                                   std::vector<std::string> index_names,
-                                   const watch_query_indexes_options& options) const
-    -> std::future<error>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto watch_indexes(
+    const std::string& bucket_name,
+    std::vector<std::string> index_names,
+    const watch_query_indexes_options& options) const -> std::future<error>;
 
 private:
   friend class cluster;
 
-  explicit query_index_manager(core::cluster core);
+  COUCHBASE_CXX_EXPORT explicit query_index_manager(core::cluster core);
 
   std::shared_ptr<query_index_manager_impl> impl_;
 };

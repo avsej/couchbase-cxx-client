@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
+
 #include <optional>
 #include <string>
 
@@ -63,7 +65,7 @@ enum analytics_encryption_level {
   full
 };
 
-struct analytics_link {
+struct COUCHBASE_CXX_EXPORT_TYPE analytics_link {
   std::string name;
   std::string dataverse_name;
 
@@ -77,7 +79,7 @@ struct analytics_link {
   [[nodiscard]] virtual auto link_type() const -> analytics_link_type = 0;
 
   analytics_link() = default;
-  analytics_link(std::string name, std::string dataverse_name);
+  COUCHBASE_CXX_EXPORT analytics_link(std::string name, std::string dataverse_name);
 };
 
 struct couchbase_analytics_encryption_settings {
@@ -104,7 +106,7 @@ struct couchbase_analytics_encryption_settings {
   std::optional<std::string> client_key{};
 };
 
-struct couchbase_remote_analytics_link : analytics_link {
+struct COUCHBASE_CXX_EXPORT_TYPE couchbase_remote_analytics_link : analytics_link {
   std::string hostname;
   couchbase_analytics_encryption_settings encryption{};
   std::optional<std::string> username{};
@@ -141,15 +143,16 @@ struct couchbase_remote_analytics_link : analytics_link {
    * @since 1.0.0
    * @committed
    */
-  couchbase_remote_analytics_link(std::string name,
-                                  std::string dataverse_name,
-                                  std::string hostname,
-                                  couchbase_analytics_encryption_settings encryption = {},
-                                  std::optional<std::string> username = {},
-                                  std::optional<std::string> password = {});
+  COUCHBASE_CXX_EXPORT couchbase_remote_analytics_link(
+    std::string name,
+    std::string dataverse_name,
+    std::string hostname,
+    couchbase_analytics_encryption_settings encryption = {},
+    std::optional<std::string> username = {},
+    std::optional<std::string> password = {});
 };
 
-struct s3_external_analytics_link : analytics_link {
+struct COUCHBASE_CXX_EXPORT_TYPE s3_external_analytics_link : analytics_link {
   std::string access_key_id;
   std::string secret_access_key;
   std::string region;
@@ -183,16 +186,16 @@ struct s3_external_analytics_link : analytics_link {
    * @committed
    * @since 1.0.0
    */
-  s3_external_analytics_link(std::string name,
-                             std::string dataverse_name,
-                             std::string access_key_id,
-                             std::string secret_access_key,
-                             std::string region,
-                             std::optional<std::string> session_token = {},
-                             std::optional<std::string> service_endpoint = {});
+  COUCHBASE_CXX_EXPORT s3_external_analytics_link(std::string name,
+                                                  std::string dataverse_name,
+                                                  std::string access_key_id,
+                                                  std::string secret_access_key,
+                                                  std::string region,
+                                                  std::optional<std::string> session_token = {},
+                                                  std::optional<std::string> service_endpoint = {});
 };
 
-struct azure_blob_external_analytics_link : analytics_link {
+struct COUCHBASE_CXX_EXPORT_TYPE azure_blob_external_analytics_link : analytics_link {
   std::optional<std::string> connection_string{};
   std::optional<std::string> account_name{};
   std::optional<std::string> account_key{};
@@ -230,14 +233,15 @@ struct azure_blob_external_analytics_link : analytics_link {
    * @committed
    * @since 1.0.0
    */
-  azure_blob_external_analytics_link(std::string name,
-                                     std::string dataverse_name,
-                                     std::optional<std::string> connection_string = {},
-                                     std::optional<std::string> account_name = {},
-                                     std::optional<std::string> account_key = {},
-                                     std::optional<std::string> shared_access_signature = {},
-                                     std::optional<std::string> blob_endpoint = {},
-                                     std::optional<std::string> endpoint_suffix = {});
+  COUCHBASE_CXX_EXPORT azure_blob_external_analytics_link(
+    std::string name,
+    std::string dataverse_name,
+    std::optional<std::string> connection_string = {},
+    std::optional<std::string> account_name = {},
+    std::optional<std::string> account_key = {},
+    std::optional<std::string> shared_access_signature = {},
+    std::optional<std::string> blob_endpoint = {},
+    std::optional<std::string> endpoint_suffix = {});
 };
 
 } // namespace couchbase::management

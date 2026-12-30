@@ -18,6 +18,7 @@
 #pragma once
 
 #include <couchbase/endpoint_ping_report.hxx>
+#include <couchbase/export.hxx>
 #include <couchbase/service_type.hxx>
 
 #include <cstdint>
@@ -109,7 +110,7 @@ public:
    *
    * @return the JSON report.
    */
-  [[nodiscard]] auto as_json() const -> std::string;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto as_json() const -> std::string;
 
 private:
   std::string id_{};

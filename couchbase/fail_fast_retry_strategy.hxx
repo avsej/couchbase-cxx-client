@@ -17,21 +17,23 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
 #include <couchbase/retry_strategy.hxx>
 
 #include <memory>
 
 namespace couchbase
 {
-class fail_fast_retry_strategy : public retry_strategy
+class COUCHBASE_CXX_EXPORT_TYPE fail_fast_retry_strategy : public retry_strategy
 {
 public:
-  auto retry_after(const retry_request& request, retry_reason reason) -> retry_action override;
-  [[nodiscard]] virtual auto to_string() const -> std::string override;
+  COUCHBASE_CXX_EXPORT auto retry_after(const retry_request& request, retry_reason reason)
+    -> retry_action override;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT virtual auto to_string() const -> std::string override;
 
   ~fail_fast_retry_strategy() override = default;
 };
 
-[[nodiscard]] auto
+[[nodiscard]] COUCHBASE_CXX_EXPORT auto
 make_fail_fast_retry_strategy() -> std::shared_ptr<fail_fast_retry_strategy>;
 } // namespace couchbase

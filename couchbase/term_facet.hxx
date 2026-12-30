@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
 #include <couchbase/search_facet.hxx>
 
 namespace couchbase
@@ -24,7 +25,7 @@ namespace couchbase
 /**
  * A facet that gives the number of occurrences of the most recurring terms in all rows.
  */
-class term_facet : public search_facet
+class COUCHBASE_CXX_EXPORT_TYPE term_facet : public search_facet
 {
 public:
   explicit term_facet(std::string field)
@@ -43,6 +44,6 @@ public:
    * @since 1.0.0
    * @internal
    */
-  [[nodiscard]] auto encode() const -> encoded_search_facet override;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto encode() const -> encoded_search_facet override;
 };
 } // namespace couchbase

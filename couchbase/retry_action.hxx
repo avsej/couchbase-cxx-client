@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
+
 #include <chrono>
 
 namespace couchbase
@@ -24,11 +26,11 @@ namespace couchbase
 class retry_action
 {
 public:
-  static auto do_not_retry() -> const retry_action&;
+  COUCHBASE_CXX_EXPORT static auto do_not_retry() -> const retry_action&;
 
-  explicit retry_action(std::chrono::milliseconds waiting_duration);
+  COUCHBASE_CXX_EXPORT explicit retry_action(std::chrono::milliseconds waiting_duration);
 
-  [[nodiscard]] auto need_to_retry() const -> bool;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto need_to_retry() const -> bool;
 
   [[nodiscard]] auto duration() const -> std::chrono::milliseconds
   {

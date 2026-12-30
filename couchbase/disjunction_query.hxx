@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
 #include <couchbase/search_query.hxx>
 
 #include <cstdint>
@@ -43,7 +44,7 @@ namespace couchbase
  * @since 1.0.0
  * @committed
  */
-class disjunction_query : public search_query
+class COUCHBASE_CXX_EXPORT_TYPE disjunction_query : public search_query
 {
 public:
   /**
@@ -101,7 +102,7 @@ public:
    * @since 1.0.0
    * @internal
    */
-  [[nodiscard]] auto encode() const -> encoded_search_query override;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto encode() const -> encoded_search_query override;
 
 private:
   std::vector<std::shared_ptr<search_query>> disjuncts_{};

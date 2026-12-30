@@ -21,6 +21,7 @@
 #include <couchbase/create_scope_options.hxx>
 #include <couchbase/drop_collection_options.hxx>
 #include <couchbase/drop_scope_options.hxx>
+#include <couchbase/export.hxx>
 #include <couchbase/get_all_scopes_options.hxx>
 #include <couchbase/management/collection_spec.hxx>
 #include <couchbase/update_collection_options.hxx>
@@ -54,11 +55,11 @@ public:
    *
    * @since 1.0.0
    */
-  void get_all_scopes(const get_all_scopes_options& options,
-                      get_all_scopes_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void get_all_scopes(const get_all_scopes_options& options,
+                                           get_all_scopes_handler&& handler) const;
 
-  [[nodiscard]] auto get_all_scopes(const get_all_scopes_options& options = {}) const
-    -> std::future<std::pair<error, std::vector<management::bucket::scope_spec>>>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto get_all_scopes(const get_all_scopes_options& options = {})
+    const -> std::future<std::pair<error, std::vector<management::bucket::scope_spec>>>;
 
   /**
    * Creates a new collection
@@ -71,17 +72,17 @@ public:
    *
    * @since 1.0.0
    */
-  void create_collection(std::string scope_name,
-                         std::string collection_name,
-                         const create_collection_settings& settings,
-                         const create_collection_options& options,
-                         create_collection_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void create_collection(std::string scope_name,
+                                              std::string collection_name,
+                                              const create_collection_settings& settings,
+                                              const create_collection_options& options,
+                                              create_collection_handler&& handler) const;
 
-  [[nodiscard]] auto create_collection(std::string scope_name,
-                                       std::string collection_name,
-                                       const create_collection_settings& settings = {},
-                                       const create_collection_options& options = {}) const
-    -> std::future<error>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto create_collection(
+    std::string scope_name,
+    std::string collection_name,
+    const create_collection_settings& settings = {},
+    const create_collection_options& options = {}) const -> std::future<error>;
   /**
    * Updates an existing collection
    *
@@ -93,17 +94,17 @@ public:
    *
    * @since 1.0.0
    */
-  void update_collection(std::string scope_name,
-                         std::string collection_name,
-                         const update_collection_settings& settings,
-                         const update_collection_options& options,
-                         update_collection_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void update_collection(std::string scope_name,
+                                              std::string collection_name,
+                                              const update_collection_settings& settings,
+                                              const update_collection_options& options,
+                                              update_collection_handler&& handler) const;
 
-  [[nodiscard]] auto update_collection(std::string scope_name,
-                                       std::string collection_name,
-                                       const update_collection_settings& settings,
-                                       const update_collection_options& options = {}) const
-    -> std::future<error>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto update_collection(
+    std::string scope_name,
+    std::string collection_name,
+    const update_collection_settings& settings,
+    const update_collection_options& options = {}) const -> std::future<error>;
 
   /**
    * Drops a collection
@@ -115,15 +116,15 @@ public:
    *
    * @since 1.0.0
    */
-  void drop_collection(std::string scope_name,
-                       std::string collection_name,
-                       const drop_collection_options& options,
-                       drop_collection_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void drop_collection(std::string scope_name,
+                                            std::string collection_name,
+                                            const drop_collection_options& options,
+                                            drop_collection_handler&& handler) const;
 
-  [[nodiscard]] auto drop_collection(std::string scope_name,
-                                     std::string collection_name,
-                                     const drop_collection_options& options = {}) const
-    -> std::future<error>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto drop_collection(
+    std::string scope_name,
+    std::string collection_name,
+    const drop_collection_options& options = {}) const -> std::future<error>;
 
   /**
    * Creates a scope on the bucket
@@ -134,12 +135,13 @@ public:
    *
    * @since 1.0.0
    */
-  void create_scope(std::string scope_name,
-                    const create_scope_options& options,
-                    create_scope_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void create_scope(std::string scope_name,
+                                         const create_scope_options& options,
+                                         create_scope_handler&& handler) const;
 
-  [[nodiscard]] auto create_scope(std::string scope_name, const create_scope_options& options = {})
-    const -> std::future<error>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto create_scope(
+    std::string scope_name,
+    const create_scope_options& options = {}) const -> std::future<error>;
 
   /**
    * Drops a scope on the bucket
@@ -150,17 +152,18 @@ public:
    *
    * @since 1.0.0
    */
-  void drop_scope(std::string scope_name,
-                  const drop_scope_options& options,
-                  drop_scope_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void drop_scope(std::string scope_name,
+                                       const drop_scope_options& options,
+                                       drop_scope_handler&& handler) const;
 
-  [[nodiscard]] auto drop_scope(std::string scope_name,
-                                const drop_scope_options& options = {}) const -> std::future<error>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto drop_scope(std::string scope_name,
+                                                     const drop_scope_options& options = {}) const
+    -> std::future<error>;
 
 private:
   friend class bucket;
 
-  collection_manager(core::cluster core, std::string_view bucket_name);
+  COUCHBASE_CXX_EXPORT collection_manager(core::cluster core, std::string_view bucket_name);
 
   std::shared_ptr<collection_manager_impl> impl_;
 };

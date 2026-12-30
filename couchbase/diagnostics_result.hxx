@@ -18,6 +18,7 @@
 #pragma once
 
 #include <couchbase/endpoint_diagnostics.hxx>
+#include <couchbase/export.hxx>
 #include <couchbase/service_type.hxx>
 
 #include <cstdint>
@@ -112,7 +113,7 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto as_json() const -> std::string;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto as_json() const -> std::string;
 
 private:
   std::string id_{};

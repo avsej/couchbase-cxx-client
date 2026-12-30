@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
 #include <couchbase/numeric_range.hxx>
 #include <couchbase/search_facet.hxx>
 
@@ -27,7 +28,7 @@ namespace couchbase
 /**
  * A facet that categorizes rows into numerical ranges (or buckets) provided by the user.
  */
-class numeric_range_facet : public search_facet
+class COUCHBASE_CXX_EXPORT_TYPE numeric_range_facet : public search_facet
 {
 public:
   numeric_range_facet(std::string field, std::vector<numeric_range> ranges)
@@ -48,7 +49,7 @@ public:
    * @since 1.0.0
    * @internal
    */
-  [[nodiscard]] auto encode() const -> encoded_search_facet override;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto encode() const -> encoded_search_facet override;
 
 private:
   std::vector<numeric_range> ranges_;

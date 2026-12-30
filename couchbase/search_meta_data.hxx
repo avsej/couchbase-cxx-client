@@ -18,6 +18,7 @@
 #pragma once
 
 #include <couchbase/codec/json_transcoder.hxx>
+#include <couchbase/export.hxx>
 #include <couchbase/search_metrics.hxx>
 
 #include <cinttypes>
@@ -45,10 +46,10 @@ public:
    * @since 1.0.0
    * @volatile
    */
-  explicit search_meta_data(internal_search_meta_data internal);
-  search_meta_data(search_meta_data&& other) noexcept;
-  ~search_meta_data();
-  auto operator=(search_meta_data&& other) noexcept -> search_meta_data&;
+  COUCHBASE_CXX_EXPORT explicit search_meta_data(internal_search_meta_data internal);
+  COUCHBASE_CXX_EXPORT search_meta_data(search_meta_data&& other) noexcept;
+  COUCHBASE_CXX_EXPORT ~search_meta_data();
+  COUCHBASE_CXX_EXPORT auto operator=(search_meta_data&& other) noexcept -> search_meta_data&;
 
   /**
    * Returns the client context identifier string set on the search request.
@@ -58,7 +59,7 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto client_context_id() const -> const std::string&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto client_context_id() const -> const std::string&;
   /**
    * Returns any warnings returned by the search engine.
    *
@@ -69,7 +70,8 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto errors() const -> const std::map<std::string, std::string>&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto errors() const
+    -> const std::map<std::string, std::string>&;
 
   /**
    * Returns the {@link search_metrics} as returned by the search engine if enabled.
@@ -79,7 +81,7 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto metrics() const -> const search_metrics&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto metrics() const -> const search_metrics&;
 
 private:
   std::unique_ptr<internal_search_meta_data> internal_;

@@ -15,6 +15,8 @@
  */
 #pragma once
 
+#include <couchbase/export.hxx>
+
 #include <string>
 
 namespace couchbase
@@ -30,7 +32,8 @@ namespace transactions
 class transaction_get_multi_spec
 {
 public:
-  transaction_get_multi_spec(const couchbase::collection& collection, std::string id);
+  COUCHBASE_CXX_EXPORT transaction_get_multi_spec(const couchbase::collection& collection,
+                                                  std::string id);
 
 private:
   friend class core::transactions::attempt_context_impl;

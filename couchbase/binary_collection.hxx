@@ -20,6 +20,7 @@
 #include <couchbase/append_options.hxx>
 #include <couchbase/decrement_options.hxx>
 #include <couchbase/error.hxx>
+#include <couchbase/export.hxx>
 #include <couchbase/increment_options.hxx>
 #include <couchbase/prepend_options.hxx>
 
@@ -54,7 +55,7 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto bucket_name() const -> const std::string&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto bucket_name() const -> const std::string&;
 
   /**
    * Returns name of the scope where the collection is defined.
@@ -64,7 +65,7 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto scope_name() const -> const std::string&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto scope_name() const -> const std::string&;
 
   /**
    * Returns name of the collection.
@@ -74,7 +75,7 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto name() const -> const std::string&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto name() const -> const std::string&;
 
   /**
    * Appends binary content to the document.
@@ -94,10 +95,10 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void append(std::string document_id,
-              std::vector<std::byte> data,
-              const append_options& options,
-              append_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void append(std::string document_id,
+                                   std::vector<std::byte> data,
+                                   const append_options& options,
+                                   append_handler&& handler) const;
 
   /**
    * Appends binary content to the document.
@@ -117,9 +118,9 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto append(std::string document_id,
-                            std::vector<std::byte> data,
-                            const append_options& options) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto append(std::string document_id,
+                                                 std::vector<std::byte> data,
+                                                 const append_options& options) const
     -> std::future<std::pair<error, mutation_result>>;
 
   /**
@@ -142,10 +143,10 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void prepend(std::string document_id,
-               std::vector<std::byte> data,
-               const prepend_options& options,
-               prepend_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void prepend(std::string document_id,
+                                    std::vector<std::byte> data,
+                                    const prepend_options& options,
+                                    prepend_handler&& handler) const;
 
   /**
    * Prepends binary content to the document.
@@ -165,9 +166,9 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto prepend(std::string document_id,
-                             std::vector<std::byte> data,
-                             const prepend_options& options) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto prepend(std::string document_id,
+                                                  std::vector<std::byte> data,
+                                                  const prepend_options& options) const
     -> std::future<std::pair<error, mutation_result>>;
 
   /**
@@ -187,9 +188,9 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void increment(std::string document_id,
-                 const increment_options& options,
-                 increment_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void increment(std::string document_id,
+                                      const increment_options& options,
+                                      increment_handler&& handler) const;
 
   /**
    * Increments the counter document by one or the number defined in the options.
@@ -206,7 +207,8 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto increment(std::string document_id, const increment_options& options) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto increment(std::string document_id,
+                                                    const increment_options& options) const
     -> std::future<std::pair<error, counter_result>>;
 
   /**
@@ -226,9 +228,9 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void decrement(std::string document_id,
-                 const decrement_options& options,
-                 decrement_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void decrement(std::string document_id,
+                                      const decrement_options& options,
+                                      decrement_handler&& handler) const;
 
   /**
    * Decrements the counter document by one or the number defined in the options.
@@ -245,16 +247,17 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto decrement(std::string document_id, const decrement_options& options) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto decrement(std::string document_id,
+                                                    const decrement_options& options) const
     -> std::future<std::pair<error, counter_result>>;
 
 private:
   friend class collection;
 
-  binary_collection(core::cluster core,
-                    std::string_view bucket_name,
-                    std::string_view scope_name,
-                    std::string_view name);
+  COUCHBASE_CXX_EXPORT binary_collection(core::cluster core,
+                                         std::string_view bucket_name,
+                                         std::string_view scope_name,
+                                         std::string_view name);
 
   std::shared_ptr<binary_collection_impl> impl_;
 };

@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
+
 #include <cinttypes>
 #include <memory>
 #include <optional>
@@ -40,24 +42,25 @@ public:
    * @since 1.0.0
    * @internal
    */
-  explicit search_row_location(internal_search_row_location internal);
+  COUCHBASE_CXX_EXPORT explicit search_row_location(internal_search_row_location internal);
 
-  search_row_location();
+  COUCHBASE_CXX_EXPORT search_row_location();
 
-  ~search_row_location();
+  COUCHBASE_CXX_EXPORT ~search_row_location();
 
   search_row_location(const search_row_location&) = delete;
   search_row_location& operator=(const search_row_location&) = delete;
 
-  search_row_location(search_row_location&&) noexcept;
-  search_row_location& operator=(search_row_location&&) noexcept;
+  COUCHBASE_CXX_EXPORT search_row_location(search_row_location&&) noexcept;
+  COUCHBASE_CXX_EXPORT search_row_location& operator=(search_row_location&&) noexcept;
 
-  [[nodiscard]] auto field() const -> const std::string&;
-  [[nodiscard]] auto term() const -> const std::string&;
-  [[nodiscard]] auto position() const -> const std::uint64_t&;
-  [[nodiscard]] auto start_offset() const -> const std::uint64_t&;
-  [[nodiscard]] auto end_offset() const -> const std::uint64_t&;
-  [[nodiscard]] auto array_positions() const -> const std::optional<std::vector<std::uint64_t>>&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto field() const -> const std::string&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto term() const -> const std::string&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto position() const -> const std::uint64_t&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto start_offset() const -> const std::uint64_t&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto end_offset() const -> const std::uint64_t&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto array_positions() const
+    -> const std::optional<std::vector<std::uint64_t>>&;
 
 private:
   std::unique_ptr<internal_search_row_location> internal_;

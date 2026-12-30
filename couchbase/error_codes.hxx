@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
+
 #include <system_error>
 
 namespace couchbase
@@ -24,40 +26,40 @@ namespace couchbase
 #ifndef COUCHBASE_CXX_CLIENT_DOXYGEN
 namespace core::impl
 {
-auto
+COUCHBASE_CXX_EXPORT auto
 common_category() noexcept -> const std::error_category&;
 
-auto
+COUCHBASE_CXX_EXPORT auto
 key_value_category() noexcept -> const std::error_category&;
 
-auto
+COUCHBASE_CXX_EXPORT auto
 query_category() noexcept -> const std::error_category&;
 
-auto
+COUCHBASE_CXX_EXPORT auto
 analytics_category() noexcept -> const std::error_category&;
 
-auto
+COUCHBASE_CXX_EXPORT auto
 search_category() noexcept -> const std::error_category&;
 
-auto
+COUCHBASE_CXX_EXPORT auto
 view_category() noexcept -> const std::error_category&;
 
-auto
+COUCHBASE_CXX_EXPORT auto
 management_category() noexcept -> const std::error_category&;
 
-auto
+COUCHBASE_CXX_EXPORT auto
 field_level_encryption_category() noexcept -> const std::error_category&;
 
-auto
+COUCHBASE_CXX_EXPORT auto
 network_category() noexcept -> const std::error_category&;
 
-auto
+COUCHBASE_CXX_EXPORT auto
 streaming_json_lexer_category() noexcept -> const std::error_category&;
 
-auto
+COUCHBASE_CXX_EXPORT auto
 transaction_category() noexcept -> const std::error_category&;
 
-auto
+COUCHBASE_CXX_EXPORT auto
 transaction_op_category() noexcept -> const std::error_category&;
 
 } // namespace core::impl

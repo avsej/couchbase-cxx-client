@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
+
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -68,7 +70,7 @@ public:
    * @since 1.3.2
    * @uncommitted
    */
-  [[nodiscard]] auto id() const noexcept -> const std::string&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto id() const noexcept -> const std::string&;
 
   /**
    * The server-assigned node UUID (empty on servers before 8.0.1).
@@ -76,7 +78,7 @@ public:
    * @since 1.3.2
    * @uncommitted
    */
-  [[nodiscard]] auto node_uuid() const noexcept -> const std::string&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto node_uuid() const noexcept -> const std::string&;
 
   /**
    * The hostname of the node.
@@ -84,7 +86,7 @@ public:
    * @since 1.3.2
    * @uncommitted
    */
-  [[nodiscard]] auto hostname() const noexcept -> const std::string&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto hostname() const noexcept -> const std::string&;
 
   /**
    * The port of the node's key-value service.
@@ -97,7 +99,7 @@ public:
    * @since 1.3.2
    * @uncommitted
    */
-  [[nodiscard]] auto port() const noexcept -> std::uint16_t;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto port() const noexcept -> std::uint16_t;
 
   /**
    * Returns true when the node_id was properly initialized (not default-constructed).
@@ -105,20 +107,20 @@ public:
    * @since 1.3.2
    * @uncommitted
    */
-  [[nodiscard]] explicit operator bool() const noexcept;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT explicit operator bool() const noexcept;
 
   /** @since 1.3.2 @uncommitted */
-  [[nodiscard]] auto operator==(const node_id& other) const noexcept -> bool;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto operator==(const node_id& other) const noexcept -> bool;
   /** @since 1.3.2 @uncommitted */
-  [[nodiscard]] auto operator!=(const node_id& other) const noexcept -> bool;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto operator!=(const node_id& other) const noexcept -> bool;
   /** @since 1.3.2 @uncommitted */
-  [[nodiscard]] auto operator<(const node_id& other) const noexcept -> bool;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto operator<(const node_id& other) const noexcept -> bool;
   /** @since 1.3.2 @uncommitted */
-  [[nodiscard]] auto operator<=(const node_id& other) const noexcept -> bool;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto operator<=(const node_id& other) const noexcept -> bool;
   /** @since 1.3.2 @uncommitted */
-  [[nodiscard]] auto operator>(const node_id& other) const noexcept -> bool;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto operator>(const node_id& other) const noexcept -> bool;
   /** @since 1.3.2 @uncommitted */
-  [[nodiscard]] auto operator>=(const node_id& other) const noexcept -> bool;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto operator>=(const node_id& other) const noexcept -> bool;
 
 private:
   // Construction from core-level data is restricted to internal_node_id,
@@ -126,7 +128,7 @@ private:
   // directly.
   friend class internal_node_id;
 
-  node_id(std::string node_uuid, std::string hostname, std::uint16_t port);
+  COUCHBASE_CXX_EXPORT node_id(std::string node_uuid, std::string hostname, std::uint16_t port);
 
   std::string node_uuid_{};
   std::string hostname_{};

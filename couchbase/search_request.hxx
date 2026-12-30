@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
 #include <couchbase/search_query.hxx>
 #include <couchbase/vector_search.hxx>
 
@@ -53,7 +54,7 @@ public:
    * @since 1.0.0
    * @committed
    */
-  explicit search_request(const couchbase::search_query& search_query);
+  COUCHBASE_CXX_EXPORT explicit search_request(const couchbase::search_query& search_query);
 
   /**
    * Create a new search_request with a @ref vector_search
@@ -63,7 +64,7 @@ public:
    * @since 1.0.0
    * @committed
    */
-  explicit search_request(const couchbase::vector_search& vector_search);
+  COUCHBASE_CXX_EXPORT explicit search_request(const couchbase::vector_search& vector_search);
 
   /**
    * Used to run a @ref search_query together with an existing @ref vector_search.
@@ -76,7 +77,8 @@ public:
    * @since 1.0.0
    * @committed
    */
-  auto search_query(const couchbase::search_query& search_query) -> search_request&;
+  COUCHBASE_CXX_EXPORT auto search_query(const couchbase::search_query& search_query)
+    -> search_request&;
 
   /**
    * Used to run a @ref vector_query together with an existing @ref search_query.
@@ -89,7 +91,8 @@ public:
    * @since 1.0.0
    * @committed
    */
-  auto vector_search(const couchbase::vector_search& vector_search) -> search_request&;
+  COUCHBASE_CXX_EXPORT auto vector_search(const couchbase::vector_search& vector_search)
+    -> search_request&;
 
   /**
    * @return encoded representation of the query.
@@ -97,7 +100,7 @@ public:
    * @since 1.0.0
    * @internal
    */
-  [[nodiscard]] std::optional<encoded_search_query> search_query() const;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT std::optional<encoded_search_query> search_query() const;
 
   /**
    * @return encoded representation of the vector search query.
@@ -105,7 +108,7 @@ public:
    * @since 1.0.0
    * @internal
    */
-  [[nodiscard]] std::optional<encoded_search_query> vector_search() const;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT std::optional<encoded_search_query> vector_search() const;
 
   /**
    * @return vector_search_options, if set
@@ -113,7 +116,7 @@ public:
    * @since 1.0.0
    * @internal
    */
-  [[nodiscard]] std::optional<vector_search_options::built> vector_options();
+  [[nodiscard]] COUCHBASE_CXX_EXPORT std::optional<vector_search_options::built> vector_options();
 
 private:
   std::shared_ptr<search_request_impl> impl_;

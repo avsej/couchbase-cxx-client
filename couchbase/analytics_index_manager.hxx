@@ -27,6 +27,7 @@
 #include <couchbase/drop_dataverse_analytics_options.hxx>
 #include <couchbase/drop_index_analytics_options.hxx>
 #include <couchbase/drop_link_analytics_options.hxx>
+#include <couchbase/export.hxx>
 #include <couchbase/get_all_datasets_analytics_options.hxx>
 #include <couchbase/get_all_indexes_analytics_options.hxx>
 #include <couchbase/get_links_analytics_options.hxx>
@@ -63,9 +64,9 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void create_dataverse(const std::string& dataverse_name,
-                        const create_dataverse_analytics_options& options,
-                        create_dataverse_analytics_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void create_dataverse(const std::string& dataverse_name,
+                                             const create_dataverse_analytics_options& options,
+                                             create_dataverse_analytics_handler&& handler) const;
 
   /**
    * Creates a new dataset (analytics scope).
@@ -77,9 +78,9 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto create_dataverse(const std::string& dataverse_name,
-                                      const create_dataverse_analytics_options& options) const
-    -> std::future<error>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto create_dataverse(
+    const std::string& dataverse_name,
+    const create_dataverse_analytics_options& options) const -> std::future<error>;
 
   /**
    * Drops (deletes) a dataverse.
@@ -91,9 +92,9 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void drop_dataverse(const std::string& dataverse_name,
-                      const drop_dataverse_analytics_options& options,
-                      drop_dataverse_analytics_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void drop_dataverse(const std::string& dataverse_name,
+                                           const drop_dataverse_analytics_options& options,
+                                           drop_dataverse_analytics_handler&& handler) const;
 
   /**
    * Drops (deletes) a dataverse.
@@ -105,9 +106,9 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto drop_dataverse(const std::string& dataverse_name,
-                                    const drop_dataverse_analytics_options& options) const
-    -> std::future<error>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto drop_dataverse(
+    const std::string& dataverse_name,
+    const drop_dataverse_analytics_options& options) const -> std::future<error>;
 
   /**
    * Creates a new dataset (analytics collection).
@@ -120,10 +121,10 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void create_dataset(const std::string& dataset_name,
-                      const std::string& bucket_name,
-                      const create_dataset_analytics_options& options,
-                      create_dataset_analytics_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void create_dataset(const std::string& dataset_name,
+                                           const std::string& bucket_name,
+                                           const create_dataset_analytics_options& options,
+                                           create_dataset_analytics_handler&& handler) const;
 
   /**
    * Creates a new dataset (analytics collection).
@@ -136,10 +137,10 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto create_dataset(const std::string& dataset_name,
-                                    const std::string& bucket_name,
-                                    const create_dataset_analytics_options& options) const
-    -> std::future<error>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto create_dataset(
+    const std::string& dataset_name,
+    const std::string& bucket_name,
+    const create_dataset_analytics_options& options) const -> std::future<error>;
 
   /**
    * Drops (deletes) a dataset.
@@ -151,9 +152,9 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void drop_dataset(const std::string& dataset_name,
-                    const drop_dataset_analytics_options& options,
-                    drop_dataset_analytics_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void drop_dataset(const std::string& dataset_name,
+                                         const drop_dataset_analytics_options& options,
+                                         drop_dataset_analytics_handler&& handler) const;
 
   /**
    * Drops (deletes) a dataset.
@@ -165,9 +166,9 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto drop_dataset(const std::string& dataset_name,
-                                  const drop_dataset_analytics_options& options) const
-    -> std::future<error>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto drop_dataset(
+    const std::string& dataset_name,
+    const drop_dataset_analytics_options& options) const -> std::future<error>;
 
   /**
    * Fetches all datasets (analytics collections) from the analytics service.
@@ -178,8 +179,8 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void get_all_datasets(const get_all_datasets_analytics_options& options,
-                        get_all_datasets_analytics_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void get_all_datasets(const get_all_datasets_analytics_options& options,
+                                             get_all_datasets_analytics_handler&& handler) const;
 
   /**
    * Fetches all datasets (analytics collections) from the analytics service.
@@ -190,7 +191,8 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto get_all_datasets(const get_all_datasets_analytics_options& options) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto get_all_datasets(
+    const get_all_datasets_analytics_options& options) const
     -> std::future<std::pair<error, std::vector<management::analytics_dataset>>>;
 
   /**
@@ -205,11 +207,11 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void create_index(const std::string& index_name,
-                    const std::string& dataset_name,
-                    const std::map<std::string, std::string>& fields,
-                    const create_index_analytics_options& options,
-                    create_index_analytics_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void create_index(const std::string& index_name,
+                                         const std::string& dataset_name,
+                                         const std::map<std::string, std::string>& fields,
+                                         const create_index_analytics_options& options,
+                                         create_index_analytics_handler&& handler) const;
 
   /**
    * Creates a new analytics index.
@@ -223,11 +225,11 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto create_index(const std::string& index_name,
-                                  const std::string& dataset_name,
-                                  const std::map<std::string, std::string>& fields,
-                                  const create_index_analytics_options& options) const
-    -> std::future<error>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto create_index(
+    const std::string& index_name,
+    const std::string& dataset_name,
+    const std::map<std::string, std::string>& fields,
+    const create_index_analytics_options& options) const -> std::future<error>;
 
   /**
    * Drops (removes) an analytics index.
@@ -240,10 +242,10 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void drop_index(const std::string& index_name,
-                  const std::string& dataset_name,
-                  const drop_index_analytics_options& options,
-                  drop_index_analytics_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void drop_index(const std::string& index_name,
+                                       const std::string& dataset_name,
+                                       const drop_index_analytics_options& options,
+                                       drop_index_analytics_handler&& handler) const;
 
   /**
    * Drops (removes) an analytics index.
@@ -256,10 +258,10 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto drop_index(const std::string& index_name,
-                                const std::string& dataset_name,
-                                const drop_index_analytics_options& options) const
-    -> std::future<error>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto drop_index(
+    const std::string& index_name,
+    const std::string& dataset_name,
+    const drop_index_analytics_options& options) const -> std::future<error>;
 
   /**
    * Fetches all analytics indexes.
@@ -270,8 +272,8 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void get_all_indexes(const get_all_indexes_analytics_options& options,
-                       get_all_indexes_analytics_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void get_all_indexes(const get_all_indexes_analytics_options& options,
+                                            get_all_indexes_analytics_handler&& handler) const;
 
   /**
    * Fetches all analytics indexes.
@@ -282,7 +284,8 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto get_all_indexes(const get_all_indexes_analytics_options& options) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto get_all_indexes(
+    const get_all_indexes_analytics_options& options) const
     -> std::future<std::pair<error, std::vector<management::analytics_index>>>;
 
   /**
@@ -294,8 +297,8 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void connect_link(const connect_link_analytics_options& options,
-                    connect_link_analytics_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void connect_link(const connect_link_analytics_options& options,
+                                         connect_link_analytics_handler&& handler) const;
 
   /**
    * Connects a not yet connected link.
@@ -306,8 +309,8 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto connect_link(const connect_link_analytics_options& options) const
-    -> std::future<error>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto connect_link(
+    const connect_link_analytics_options& options) const -> std::future<error>;
 
   /**
    * Disconnects a currently connected link.
@@ -318,8 +321,8 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void disconnect_link(const disconnect_link_analytics_options& options,
-                       disconnect_link_analytics_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void disconnect_link(const disconnect_link_analytics_options& options,
+                                            disconnect_link_analytics_handler&& handler) const;
 
   /**
    * Disconnects a currently connected link.
@@ -330,8 +333,8 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto disconnect_link(const disconnect_link_analytics_options& options) const
-    -> std::future<error>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto disconnect_link(
+    const disconnect_link_analytics_options& options) const -> std::future<error>;
 
   /**
    * Returns the pending mutations for different dataverses.
@@ -342,8 +345,9 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void get_pending_mutations(const get_pending_mutations_analytics_options& options,
-                             get_pending_mutations_analytics_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void get_pending_mutations(
+    const get_pending_mutations_analytics_options& options,
+    get_pending_mutations_analytics_handler&& handler) const;
 
   /**
    * Returns the pending mutations for different dataverses.
@@ -354,7 +358,7 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto get_pending_mutations(
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto get_pending_mutations(
     const get_pending_mutations_analytics_options& options) const
     -> std::future<std::pair<error, std::map<std::string, std::map<std::string, std::int64_t>>>>;
 
@@ -368,9 +372,9 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void create_link(const management::analytics_link& link,
-                   const create_link_analytics_options& options,
-                   create_link_analytics_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void create_link(const management::analytics_link& link,
+                                        const create_link_analytics_options& options,
+                                        create_link_analytics_handler&& handler) const;
 
   /**
    * Creates a new analytics remote link.
@@ -382,9 +386,9 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto create_link(const management::analytics_link& link,
-                                 const create_link_analytics_options& options) const
-    -> std::future<error>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto create_link(
+    const management::analytics_link& link,
+    const create_link_analytics_options& options) const -> std::future<error>;
 
   /**
    * Replaces an existing analytics remote link.
@@ -396,9 +400,9 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void replace_link(const management::analytics_link& link,
-                    const replace_link_analytics_options& options,
-                    replace_link_analytics_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void replace_link(const management::analytics_link& link,
+                                         const replace_link_analytics_options& options,
+                                         replace_link_analytics_handler&& handler) const;
 
   /**
    * Replaces an existing analytics remote link.
@@ -410,9 +414,9 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto replace_link(const management::analytics_link& link,
-                                  const replace_link_analytics_options& options) const
-    -> std::future<error>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto replace_link(
+    const management::analytics_link& link,
+    const replace_link_analytics_options& options) const -> std::future<error>;
 
   /**
    * Drops an existing analytics remote link.
@@ -425,10 +429,10 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void drop_link(const std::string& link_name,
-                 const std::string& dataverse_name,
-                 const drop_link_analytics_options& options,
-                 drop_link_analytics_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void drop_link(const std::string& link_name,
+                                      const std::string& dataverse_name,
+                                      const drop_link_analytics_options& options,
+                                      drop_link_analytics_handler&& handler) const;
 
   /**
    * Drops an existing analytics remote link.
@@ -441,10 +445,10 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto drop_link(const std::string& link_name,
-                               const std::string& dataverse_name,
-                               const drop_link_analytics_options& options) const
-    -> std::future<error>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto drop_link(
+    const std::string& link_name,
+    const std::string& dataverse_name,
+    const drop_link_analytics_options& options) const -> std::future<error>;
 
   /**
    * Fetches the existing analytics remote links.
@@ -455,8 +459,8 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void get_links(const get_links_analytics_options& options,
-                 get_links_analytics_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void get_links(const get_links_analytics_options& options,
+                                      get_links_analytics_handler&& handler) const;
 
   /**
    * Fetches the existing analytics remote links.
@@ -467,13 +471,14 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto get_links(const get_links_analytics_options& options) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto get_links(
+    const get_links_analytics_options& options) const
     -> std::future<std::pair<error, std::vector<std::unique_ptr<management::analytics_link>>>>;
 
 private:
   friend class cluster;
 
-  explicit analytics_index_manager(core::cluster core);
+  COUCHBASE_CXX_EXPORT explicit analytics_index_manager(core::cluster core);
 
   std::shared_ptr<analytics_index_manager_impl> impl_;
 };

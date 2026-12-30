@@ -17,6 +17,7 @@
 #pragma once
 
 #include <couchbase/durability_level.hxx>
+#include <couchbase/export.hxx>
 #include <couchbase/transactions/transaction_keyspace.hxx>
 #include <couchbase/transactions/transactions_cleanup_config.hxx>
 #include <couchbase/transactions/transactions_query_config.hxx>
@@ -42,13 +43,13 @@ namespace couchbase::transactions
 class transactions_config
 {
 public:
-  transactions_config();
+  COUCHBASE_CXX_EXPORT transactions_config();
 
-  ~transactions_config();
+  COUCHBASE_CXX_EXPORT ~transactions_config();
 
-  transactions_config(const transactions_config& c);
+  COUCHBASE_CXX_EXPORT transactions_config(const transactions_config& c);
 
-  auto operator=(const transactions_config& c) -> transactions_config&;
+  COUCHBASE_CXX_EXPORT auto operator=(const transactions_config& c) -> transactions_config&;
 
   // No move operations are declared: they fall back to the copy operations, which is sufficient for
   // this configuration object (copied once during transaction setup) and keeps a moved-from source
@@ -224,7 +225,7 @@ public:
   };
 
   /** @internal */
-  [[nodiscard]] auto build() const -> built;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto build() const -> built;
 
 private:
   couchbase::durability_level level_{ couchbase::durability_level::majority };

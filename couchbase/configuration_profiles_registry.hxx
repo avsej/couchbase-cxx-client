@@ -18,6 +18,7 @@
 #pragma once
 
 #include <couchbase/configuration_profile.hxx>
+#include <couchbase/export.hxx>
 
 #include <memory>
 #include <string>
@@ -43,8 +44,8 @@ public:
    * @since 1.0.0
    * @volatile
    */
-  static void register_profile(const std::string& name,
-                               std::shared_ptr<configuration_profile> profile);
+  COUCHBASE_CXX_EXPORT static void register_profile(const std::string& name,
+                                                    std::shared_ptr<configuration_profile> profile);
 
   /**
    * Apply a profile to an instance of @ref cluster_options.
@@ -55,8 +56,9 @@ public:
    * @since 1.0.0
    * @internal
    */
-  static void apply_profile(const std::string& name, couchbase::cluster_options& options);
+  COUCHBASE_CXX_EXPORT static void apply_profile(const std::string& name,
+                                                 couchbase::cluster_options& options);
 
-  static auto available_profiles() -> std::vector<std::string>;
+  COUCHBASE_CXX_EXPORT static auto available_profiles() -> std::vector<std::string>;
 };
 } // namespace couchbase

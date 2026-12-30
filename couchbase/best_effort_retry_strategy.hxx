@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
 #include <couchbase/retry_strategy.hxx>
 
 #include <chrono>
@@ -30,7 +31,7 @@ using backoff_calculator = std::function<std::chrono::milliseconds(std::size_t r
 /**
  * calculates a backoff time duration from the retry attempts on a given request.
  */
-auto
+COUCHBASE_CXX_EXPORT auto
 controlled_backoff(std::size_t retry_attempts) -> std::chrono::milliseconds;
 
 /**
@@ -41,26 +42,27 @@ controlled_backoff(std::size_t retry_attempts) -> std::chrono::milliseconds;
  * @param backoff_factor
  * @return backoff calculator
  */
-auto
+COUCHBASE_CXX_EXPORT auto
 exponential_backoff(std::chrono::milliseconds min_backoff,
                     std::chrono::milliseconds max_backoff,
                     double backoff_factor) -> backoff_calculator;
 
-class best_effort_retry_strategy : public retry_strategy
+class COUCHBASE_CXX_EXPORT_TYPE best_effort_retry_strategy : public retry_strategy
 {
 public:
-  explicit best_effort_retry_strategy(backoff_calculator calculator);
+  COUCHBASE_CXX_EXPORT explicit best_effort_retry_strategy(backoff_calculator calculator);
   ~best_effort_retry_strategy() override = default;
 
-  auto retry_after(const retry_request& request, retry_reason reason) -> retry_action override;
+  COUCHBASE_CXX_EXPORT auto retry_after(const retry_request& request, retry_reason reason)
+    -> retry_action override;
 
-  [[nodiscard]] auto to_string() const -> std::string override;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto to_string() const -> std::string override;
 
 private:
   backoff_calculator backoff_calculator_;
 };
 
-[[nodiscard]] auto
+[[nodiscard]] COUCHBASE_CXX_EXPORT auto
 make_best_effort_retry_strategy(backoff_calculator calculator = controlled_backoff)
   -> std::shared_ptr<best_effort_retry_strategy>;
 } // namespace couchbase

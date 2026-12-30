@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
 #include <couchbase/match_operator.hxx>
 #include <couchbase/search_query.hxx>
 
@@ -45,7 +46,7 @@ namespace couchbase
  * @since 1.0.0
  * @committed
  */
-class date_range_query : public search_query
+class COUCHBASE_CXX_EXPORT_TYPE date_range_query : public search_query
 {
 public:
   /**
@@ -59,7 +60,7 @@ public:
    * @since 1.0.0
    * @committed
    */
-  auto start(std::chrono::system_clock::time_point value) -> date_range_query&;
+  COUCHBASE_CXX_EXPORT auto start(std::chrono::system_clock::time_point value) -> date_range_query&;
 
   /**
    * Set lower limit and automatically format so that default date_time parser will be able to parse
@@ -72,7 +73,7 @@ public:
    * @since 1.0.0
    * @committed
    */
-  auto start(std::tm value) -> date_range_query&;
+  COUCHBASE_CXX_EXPORT auto start(std::tm value) -> date_range_query&;
 
   /**
    * Set lower limit and automatically format so that default date_time parser will be able to parse
@@ -86,7 +87,8 @@ public:
    * @since 1.0.0
    * @committed
    */
-  auto start(std::chrono::system_clock::time_point value, bool inclusive) -> date_range_query&;
+  COUCHBASE_CXX_EXPORT auto start(std::chrono::system_clock::time_point value, bool inclusive)
+    -> date_range_query&;
 
   /**
    * Set lower limit and automatically format so that default date_time parser will be able to parse
@@ -100,7 +102,7 @@ public:
    * @since 1.0.0
    * @committed
    */
-  auto start(std::tm value, bool inclusive) -> date_range_query&;
+  COUCHBASE_CXX_EXPORT auto start(std::tm value, bool inclusive) -> date_range_query&;
 
   /**
    * Set preformatted date as lower limit.
@@ -149,7 +151,7 @@ public:
    * @since 1.0.0
    * @committed
    */
-  auto end(std::chrono::system_clock::time_point value) -> date_range_query&;
+  COUCHBASE_CXX_EXPORT auto end(std::chrono::system_clock::time_point value) -> date_range_query&;
 
   /**
    * Set upper limit and automatically format so that default date_time parser will be able to parse
@@ -162,7 +164,7 @@ public:
    * @since 1.0.0
    * @committed
    */
-  auto end(std::tm value) -> date_range_query&;
+  COUCHBASE_CXX_EXPORT auto end(std::tm value) -> date_range_query&;
 
   /**
    * Set upper limit and automatically format so that default date_time parser will be able to parse
@@ -176,7 +178,8 @@ public:
    * @since 1.0.0
    * @committed
    */
-  auto end(std::chrono::system_clock::time_point value, bool inclusive) -> date_range_query&;
+  COUCHBASE_CXX_EXPORT auto end(std::chrono::system_clock::time_point value, bool inclusive)
+    -> date_range_query&;
 
   /**
    * Set upper limit and automatically format so that default date_time parser will be able to parse
@@ -190,7 +193,7 @@ public:
    * @since 1.0.0
    * @committed
    */
-  auto end(std::tm value, bool inclusive) -> date_range_query&;
+  COUCHBASE_CXX_EXPORT auto end(std::tm value, bool inclusive) -> date_range_query&;
 
   /**
    * Set preformatted date as upper limit.
@@ -266,7 +269,7 @@ public:
    * @since 1.0.0
    * @internal
    */
-  [[nodiscard]] auto encode() const -> encoded_search_query override;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto encode() const -> encoded_search_query override;
 
 private:
   std::optional<std::string> start_{};

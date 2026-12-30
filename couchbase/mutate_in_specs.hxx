@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
 #include <couchbase/subdoc/fwd/command.hxx>
 #include <couchbase/subdoc/fwd/command_bundle.hxx>
 
@@ -49,8 +50,8 @@ encode_array(const Value& value) -> std::vector<std::vector<std::byte>>
 
 template<typename Value>
 auto
-encode_array(std::vector<std::vector<std::byte>>&& output,
-             const Value& value) -> std::vector<std::vector<std::byte>>
+encode_array(std::vector<std::vector<std::byte>>&& output, const Value& value)
+  -> std::vector<std::vector<std::byte>>
 {
   output.emplace_back(std::move(codec::default_json_transcoder::encode(value).data));
   return std::move(output);
@@ -58,9 +59,8 @@ encode_array(std::vector<std::vector<std::byte>>&& output,
 
 template<typename Value, typename... Rest>
 auto
-encode_array(std::vector<std::vector<std::byte>>&& output,
-             const Value& value,
-             Rest... args) -> std::vector<std::vector<std::byte>>
+encode_array(std::vector<std::vector<std::byte>>&& output, const Value& value, Rest... args)
+  -> std::vector<std::vector<std::byte>>
 {
   output.emplace_back(std::move(codec::default_json_transcoder::encode(value).data));
   return encode_array(std::move(output), args...);
@@ -139,9 +139,8 @@ public:
    * @since 1.0.0
    * @internal
    */
-  static auto replace_raw(std::string path,
-                          std::vector<std::byte> value,
-                          bool expand_macro = false) -> subdoc::replace
+  static auto replace_raw(std::string path, std::vector<std::byte> value, bool expand_macro = false)
+    -> subdoc::replace
   {
     return { std::move(path), std::move(value), expand_macro };
   }
@@ -197,9 +196,8 @@ public:
    * @since 1.0.0
    * @internal
    */
-  static auto insert_raw(std::string path,
-                         std::vector<std::byte> value,
-                         bool expand_macro = false) -> subdoc::insert
+  static auto insert_raw(std::string path, std::vector<std::byte> value, bool expand_macro = false)
+    -> subdoc::insert
   {
     return { std::move(path), std::move(value), expand_macro };
   }
@@ -271,9 +269,8 @@ public:
    * @since 1.0.0
    * @internal
    */
-  static auto upsert_raw(std::string path,
-                         std::vector<std::byte> value,
-                         bool expand_macro = false) -> subdoc::upsert
+  static auto upsert_raw(std::string path, std::vector<std::byte> value, bool expand_macro = false)
+    -> subdoc::upsert
   {
     return { std::move(path), std::move(value), expand_macro };
   }
@@ -352,8 +349,8 @@ public:
    * @since 1.0.0
    * @internal
    */
-  static auto array_append_raw(std::string path,
-                               std::vector<std::byte> values) -> subdoc::array_append
+  static auto array_append_raw(std::string path, std::vector<std::byte> values)
+    -> subdoc::array_append
   {
     return { std::move(path), { std::move(values) } };
   }
@@ -390,8 +387,8 @@ public:
    * @since 1.0.0
    * @internal
    */
-  static auto array_prepend_raw(std::string path,
-                                std::vector<std::byte> values) -> subdoc::array_prepend
+  static auto array_prepend_raw(std::string path, std::vector<std::byte> values)
+    -> subdoc::array_prepend
   {
     return { std::move(path), { std::move(values) } };
   }
@@ -430,8 +427,8 @@ public:
    * @since 1.0.0
    * @internal
    */
-  static auto array_insert_raw(std::string path,
-                               std::vector<std::byte> values) -> subdoc::array_insert
+  static auto array_insert_raw(std::string path, std::vector<std::byte> values)
+    -> subdoc::array_insert
   {
     return { std::move(path), { std::move(values) } };
   }
@@ -471,8 +468,8 @@ public:
    * @since 1.0.0
    * @committed
    */
-  static auto array_add_unique(std::string path,
-                               subdoc::mutate_in_macro value) -> subdoc::array_add_unique
+  static auto array_add_unique(std::string path, subdoc::mutate_in_macro value)
+    -> subdoc::array_add_unique
   {
     return { std::move(path), value };
   }
@@ -541,10 +538,11 @@ public:
    * @since 1.0.0
    * @internal
    */
-  [[nodiscard]] auto specs() const -> const std::vector<core::impl::subdoc::command>&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto specs() const
+    -> const std::vector<core::impl::subdoc::command>&;
 
 private:
-  [[nodiscard]] auto bundle() -> core::impl::subdoc::command_bundle&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto bundle() -> core::impl::subdoc::command_bundle&;
 
   std::shared_ptr<core::impl::subdoc::command_bundle> specs_{};
 };

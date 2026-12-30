@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
 #include <couchbase/tracing/request_tracer.hxx>
 
 #include <opentelemetry/trace/tracer.h>
@@ -27,7 +28,7 @@
 
 namespace couchbase::tracing
 {
-class otel_request_span
+class COUCHBASE_CXX_EXPORT_TYPE otel_request_span
   : public couchbase::tracing::request_span
   , public couchbase::tracing::boolean_tag_request_span
   , public couchbase::tracing::w3c_trace_context_span
@@ -122,7 +123,7 @@ private:
   std::optional<clock_anchor> anchor_{};
 };
 
-class otel_request_tracer : public couchbase::tracing::request_tracer
+class COUCHBASE_CXX_EXPORT_TYPE otel_request_tracer : public couchbase::tracing::request_tracer
 {
 public:
   explicit otel_request_tracer(

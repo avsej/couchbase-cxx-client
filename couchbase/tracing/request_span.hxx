@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
+
 #include <cinttypes>
 #include <memory>
 #include <string>
@@ -24,7 +26,7 @@
 
 namespace couchbase::tracing
 {
-class request_span
+class COUCHBASE_CXX_EXPORT_TYPE request_span
 {
 public:
   request_span() = default;
@@ -122,7 +124,7 @@ private:
   std::shared_ptr<request_span> parent_{ nullptr };
 };
 
-class boolean_tag_request_span
+class COUCHBASE_CXX_EXPORT_TYPE boolean_tag_request_span
 {
 public:
   boolean_tag_request_span() = default;
@@ -139,7 +141,7 @@ public:
  * Optional mixin for request_span implementations that expose W3C Trace Context headers for
  * outbound transport propagation (for example gRPC metadata on couchbase2://).
  */
-class w3c_trace_context_span
+class COUCHBASE_CXX_EXPORT_TYPE w3c_trace_context_span
 {
 public:
   w3c_trace_context_span() = default;

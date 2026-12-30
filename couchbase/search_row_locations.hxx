@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
 #include <couchbase/search_row_location.hxx>
 
 #include <map>
@@ -42,47 +43,51 @@ public:
    * @since 1.0.0
    * @internal
    */
-  explicit search_row_locations(internal_search_row_locations internal);
-  ~search_row_locations();
-  search_row_locations(search_row_locations&& other) noexcept;
-  auto operator=(search_row_locations&& other) noexcept -> search_row_locations&;
+  COUCHBASE_CXX_EXPORT explicit search_row_locations(internal_search_row_locations internal);
+  COUCHBASE_CXX_EXPORT ~search_row_locations();
+  COUCHBASE_CXX_EXPORT search_row_locations(search_row_locations&& other) noexcept;
+  COUCHBASE_CXX_EXPORT auto operator=(search_row_locations&& other) noexcept
+    -> search_row_locations&;
 
   /**
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto get(const std::string& field) const -> std::vector<search_row_location>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto get(const std::string& field) const
+    -> std::vector<search_row_location>;
 
   /**
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto get(const std::string& field,
-                         const std::string& term) const -> std::vector<search_row_location>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto get(const std::string& field,
+                                              const std::string& term) const
+    -> std::vector<search_row_location>;
 
   /**
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto get_all() const -> std::vector<search_row_location>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto get_all() const -> std::vector<search_row_location>;
 
   /**
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto fields() const -> std::vector<std::string>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto fields() const -> std::vector<std::string>;
 
   /**
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto terms() const -> std::set<std::string>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto terms() const -> std::set<std::string>;
 
   /**
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto terms_for(const std::string& field) const -> std::vector<std::string>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto terms_for(const std::string& field) const
+    -> std::vector<std::string>;
 
 private:
   std::unique_ptr<internal_search_row_locations> internal_;

@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
+
 #include <cstdint>
 #include <optional>
 #include <variant>
@@ -42,7 +44,7 @@ namespace couchbase
  * @since 1.5.0
  * @committed
  */
-class search_scoring
+class COUCHBASE_CXX_EXPORT_TYPE search_scoring
 {
 public:
   /**

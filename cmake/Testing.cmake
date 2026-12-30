@@ -58,6 +58,7 @@ macro(integration_test name)
     PRIVATE ${couchbase_cxx_client_DEFAULT_LIBRARY}
             test_main
             Threads::Threads
+            $<BUILD_INTERFACE:spdlog::spdlog>
             $<BUILD_INTERFACE:Microsoft.GSL::GSL>
             $<BUILD_INTERFACE:taocpp::json>
             test_utils)
@@ -105,6 +106,7 @@ macro(transaction_test name)
     test_transaction_${name}
     PRIVATE test_main
             Threads::Threads
+            $<BUILD_INTERFACE:spdlog::spdlog>
             $<BUILD_INTERFACE:Microsoft.GSL::GSL>
             $<BUILD_INTERFACE:taocpp::json>
             ${couchbase_cxx_client_DEFAULT_LIBRARY}
@@ -152,6 +154,7 @@ macro(unit_test name)
     test_unit_${name}
     PRIVATE test_main
             Threads::Threads
+            $<BUILD_INTERFACE:spdlog::spdlog>
             $<BUILD_INTERFACE:Microsoft.GSL::GSL>
             $<BUILD_INTERFACE:taocpp::json>
             ${couchbase_cxx_client_DEFAULT_LIBRARY}

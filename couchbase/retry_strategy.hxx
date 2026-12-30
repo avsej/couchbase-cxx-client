@@ -17,13 +17,14 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
 #include <couchbase/retry_action.hxx>
 #include <couchbase/retry_reason.hxx>
 #include <couchbase/retry_request.hxx>
 
 namespace couchbase
 {
-class retry_strategy
+class COUCHBASE_CXX_EXPORT_TYPE retry_strategy
 {
 public:
   retry_strategy() = default;

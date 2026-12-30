@@ -18,6 +18,7 @@
 #pragma once
 
 #include <couchbase/conversational_query_options.hxx>
+#include <couchbase/export.hxx>
 
 namespace couchbase
 {
@@ -35,7 +36,7 @@ struct conversational_ask_options
    * @since 1.6.0
    * @committed
    */
-  conversational_ask_options();
+  COUCHBASE_CXX_EXPORT conversational_ask_options();
 
   /**
    * @since 1.6.0

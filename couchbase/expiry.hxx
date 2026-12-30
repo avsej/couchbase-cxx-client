@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
+
 #include <chrono>
 #include <cstdint>
 
@@ -29,7 +31,7 @@ namespace couchbase::core::impl
  * @since 1.0.0
  * @internal
  */
-std::uint32_t
+COUCHBASE_CXX_EXPORT std::uint32_t
 expiry_none();
 
 /**
@@ -39,7 +41,7 @@ expiry_none();
  * @since 1.0.0
  * @internal
  */
-std::uint32_t
+COUCHBASE_CXX_EXPORT std::uint32_t
 expiry_relative(std::chrono::seconds expiry);
 
 /**
@@ -49,7 +51,7 @@ expiry_relative(std::chrono::seconds expiry);
  * @since 1.0.0
  * @internal
  */
-std::uint32_t
+COUCHBASE_CXX_EXPORT std::uint32_t
 expiry_absolute(std::chrono::system_clock::time_point expiry);
 #endif
 } // namespace couchbase::core::impl

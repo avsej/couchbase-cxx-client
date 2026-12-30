@@ -21,6 +21,7 @@
 #include <couchbase/conversational_row.hxx>
 #include <couchbase/conversational_token_usage.hxx>
 #include <couchbase/error.hxx>
+#include <couchbase/export.hxx>
 
 #include <functional>
 #include <future>
@@ -60,7 +61,7 @@ public:
    * @since 1.6.0
    * @internal
    */
-  explicit conversational_stream_result(
+  COUCHBASE_CXX_EXPORT explicit conversational_stream_result(
     std::shared_ptr<internal_conversational_stream_result> internal);
 
   /**
@@ -71,7 +72,7 @@ public:
    * @since 1.6.0
    * @committed
    */
-  void next(conversational_row_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void next(conversational_row_handler&& handler) const;
 
   /**
    * Fetches the next row. Blocks in `get()`, so it must not be waited on from an SDK completion
@@ -80,7 +81,7 @@ public:
    * @since 1.6.0
    * @committed
    */
-  [[nodiscard]] auto next() const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto next() const
     -> std::future<std::pair<error, std::optional<conversational_row>>>;
 
   /**
@@ -89,7 +90,7 @@ public:
    * @since 1.6.0
    * @committed
    */
-  [[nodiscard]] auto generated_statement() const -> std::optional<std::string>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto generated_statement() const -> std::optional<std::string>;
 
   /**
    * @return the model tokens used by this request
@@ -97,7 +98,8 @@ public:
    * @since 1.6.0
    * @committed
    */
-  [[nodiscard]] auto request_tokens() const -> std::optional<conversational_token_usage>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto request_tokens() const
+    -> std::optional<conversational_token_usage>;
 
   /**
    * @return the model tokens used by the chat so far, present for chat turns
@@ -105,7 +107,8 @@ public:
    * @since 1.6.0
    * @committed
    */
-  [[nodiscard]] auto chat_tokens() const -> std::optional<conversational_token_usage>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto chat_tokens() const
+    -> std::optional<conversational_token_usage>;
 
   /**
    * Resolves after the last row has been pulled or the stream was cancelled, with the terminal
@@ -115,7 +118,8 @@ public:
    * @since 1.6.0
    * @committed
    */
-  [[nodiscard]] auto meta_data() const -> std::future<std::pair<error, conversational_meta_data>>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto meta_data() const
+    -> std::future<std::pair<error, conversational_meta_data>>;
 
   /**
    * Cancels the stream and closes its connection. A later next() reports
@@ -124,7 +128,7 @@ public:
    * @since 1.6.0
    * @committed
    */
-  void cancel() const;
+  COUCHBASE_CXX_EXPORT void cancel() const;
 
 private:
   std::shared_ptr<internal_conversational_stream_result> internal_{};

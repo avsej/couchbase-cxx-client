@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
 #include <couchbase/transactions/async_attempt_context.hxx>
 #include <couchbase/transactions/attempt_context.hxx>
 #include <couchbase/transactions/transaction_options.hxx>
@@ -67,7 +68,7 @@ public:
    * @return an {@link error}, and a {@link transaction_result} representing the results of the
    * transaction.
    */
-  auto run(txn_logic&& logic, const transaction_options& cfg = {})
+  COUCHBASE_CXX_EXPORT auto run(txn_logic&& logic, const transaction_options& cfg = {})
     -> std::pair<error, transaction_result>;
 
   /**
@@ -93,14 +94,15 @@ public:
    * @param cfg if passed in, these options override the defaults, or those set in the {@link
    * cluster_options}.
    */
-  void run(async_txn_logic&& logic,
-           async_txn_complete_logic&& complete_callback,
-           const transaction_options& cfg = {});
+  COUCHBASE_CXX_EXPORT void run(async_txn_logic&& logic,
+                                async_txn_complete_logic&& complete_callback,
+                                const transaction_options& cfg = {});
 
   /**
    * @internal
    */
-  explicit transactions(std::shared_ptr<core::transactions::transactions> core_txns);
+  COUCHBASE_CXX_EXPORT explicit transactions(
+    std::shared_ptr<core::transactions::transactions> core_txns);
 
 private:
   std::shared_ptr<transactions_impl> impl_;

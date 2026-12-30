@@ -18,6 +18,7 @@
 #pragma once
 
 #include <couchbase/error.hxx>
+#include <couchbase/export.hxx>
 
 #include <optional>
 #include <string>
@@ -59,7 +60,7 @@ public:
    * @since 1.6.0
    * @committed
    */
-  [[nodiscard]] auto to_json() const -> std::string;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto to_json() const -> std::string;
 
   /**
    * Parses a handle written by to_json() or by another SDK. Unknown fields are ignored. `chatId`
@@ -69,7 +70,7 @@ public:
    * @since 1.6.0
    * @committed
    */
-  [[nodiscard]] static auto from_json(std::string_view json)
+  [[nodiscard]] COUCHBASE_CXX_EXPORT static auto from_json(std::string_view json)
     -> std::pair<error, conversational_query_chat_handle>;
 
 private:

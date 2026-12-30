@@ -19,6 +19,7 @@
 
 #include <couchbase/collection.hxx>
 #include <couchbase/collection_manager.hxx>
+#include <couchbase/export.hxx>
 #include <couchbase/ping_options.hxx>
 #include <couchbase/scope.hxx>
 #include <couchbase/wait_until_ready_options.hxx>
@@ -58,7 +59,7 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto default_scope() const -> scope;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto default_scope() const -> scope;
 
   /**
    * Opens the default collection for this bucket using the default scope.
@@ -68,7 +69,7 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto default_collection() const -> collection;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto default_collection() const -> collection;
 
   /**
    * Opens the {@link scope} with the given name.
@@ -79,7 +80,7 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto scope(std::string_view scope_name) const -> scope;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto scope(std::string_view scope_name) const -> scope;
 
   /**
    * Performs application-level ping requests against services in the Couchbase cluster.
@@ -98,7 +99,7 @@ public:
    * @cng_since{1.4.0}
    * @cng_uncommitted
    */
-  void ping(const ping_options& options, ping_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void ping(const ping_options& options, ping_handler&& handler) const;
 
   /**
    * Performs application-level ping requests against services in the Couchbase cluster.
@@ -117,7 +118,7 @@ public:
    * @cng_since{1.4.0}
    * @cng_uncommitted
    */
-  [[nodiscard]] auto ping(const ping_options& options = {}) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto ping(const ping_options& options = {}) const
     -> std::future<std::pair<error, ping_result>>;
 
   /**
@@ -144,9 +145,9 @@ public:
    * @since 1.4.0
    * @committed
    */
-  void wait_until_ready(std::chrono::milliseconds timeout,
-                        const wait_until_ready_options& options,
-                        wait_until_ready_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void wait_until_ready(std::chrono::milliseconds timeout,
+                                             const wait_until_ready_options& options,
+                                             wait_until_ready_handler&& handler) const;
 
   /**
    * Waits until the desired state of the bucket is reached.
@@ -161,9 +162,9 @@ public:
    * @since 1.4.0
    * @committed
    */
-  [[nodiscard]] auto wait_until_ready(std::chrono::milliseconds timeout,
-                                      const wait_until_ready_options& options = {}) const
-    -> std::future<error>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto wait_until_ready(
+    std::chrono::milliseconds timeout,
+    const wait_until_ready_options& options = {}) const -> std::future<error>;
 
   /**
    * Provides access to the collection management services.
@@ -173,12 +174,14 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto collections() const -> collection_manager;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto collections() const -> collection_manager;
 
 private:
   friend cluster;
 
-  bucket(core::cluster core, std::string_view name, std::shared_ptr<crypto::manager>);
+  COUCHBASE_CXX_EXPORT bucket(core::cluster core,
+                              std::string_view name,
+                              std::shared_ptr<crypto::manager>);
 
   std::shared_ptr<bucket_impl> impl_;
 };

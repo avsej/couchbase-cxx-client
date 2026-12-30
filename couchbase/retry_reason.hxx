@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
+
 namespace couchbase
 {
 /**
@@ -101,9 +103,9 @@ enum class retry_reason {
   views_no_active_partition,
 };
 
-bool
+COUCHBASE_CXX_EXPORT bool
 allows_non_idempotent_retry(retry_reason reason);
 
-bool
+COUCHBASE_CXX_EXPORT bool
 always_retry(retry_reason reason);
 } // namespace couchbase

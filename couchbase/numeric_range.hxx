@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
+
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -29,9 +31,9 @@ namespace couchbase
 class numeric_range
 {
 public:
-  numeric_range(std::string name, double min, double max);
-  static numeric_range with_min(std::string name, double start);
-  static numeric_range with_max(std::string name, double end);
+  COUCHBASE_CXX_EXPORT numeric_range(std::string name, double min, double max);
+  COUCHBASE_CXX_EXPORT static numeric_range with_min(std::string name, double start);
+  COUCHBASE_CXX_EXPORT static numeric_range with_max(std::string name, double end);
 
   [[nodiscard]] auto name() const -> const std::string&
   {
@@ -49,7 +51,9 @@ public:
   }
 
 private:
-  numeric_range(std::string name, std::optional<double> min, std::optional<double> max);
+  COUCHBASE_CXX_EXPORT numeric_range(std::string name,
+                                     std::optional<double> min,
+                                     std::optional<double> max);
 
   std::string name_;
   std::optional<double> min_{};

@@ -15,6 +15,8 @@
  */
 #pragma once
 
+#include <couchbase/export.hxx>
+
 #include <string>
 
 namespace couchbase
@@ -30,7 +32,7 @@ namespace transactions
 class transaction_get_multi_replicas_from_preferred_server_group_spec
 {
 public:
-  transaction_get_multi_replicas_from_preferred_server_group_spec(
+  COUCHBASE_CXX_EXPORT transaction_get_multi_replicas_from_preferred_server_group_spec(
     const couchbase::collection& collection,
     std::string id);
 

@@ -80,6 +80,9 @@ target_link_libraries(
   test_framework_cluster_probes
   PRIVATE $<BUILD_INTERFACE:spdlog::spdlog> $<BUILD_INTERFACE:Microsoft.GSL::GSL>
           $<BUILD_INTERFACE:taocpp::json>)
+if(WIN32 AND NOT couchbase_cxx_client_DEFAULT_LIBRARY STREQUAL "couchbase_cxx_client::couchbase_cxx_client")
+  target_compile_definitions(test_framework_cluster_probes PRIVATE COUCHBASE_CXX_CLIENT_STATIC)
+endif()
 set_target_properties(test_framework_cluster_probes PROPERTIES POSITION_INDEPENDENT_CODE ON)
 set_project_options(test_framework_cluster_probes)
 set_project_warnings(test_framework_cluster_probes)

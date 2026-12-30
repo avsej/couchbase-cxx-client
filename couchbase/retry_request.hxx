@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
 #include <couchbase/retry_reason.hxx>
 
 #include <set>
@@ -24,7 +25,7 @@
 
 namespace couchbase
 {
-class retry_request
+class COUCHBASE_CXX_EXPORT_TYPE retry_request
 {
 public:
   retry_request() = default;

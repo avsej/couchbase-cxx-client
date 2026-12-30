@@ -109,8 +109,8 @@ list(REMOVE_DUPLICATES _names)
 foreach(_name IN LISTS _names)
   set(_mentioned_${_name} TRUE)
 endforeach()
-# An attribute or alignas() may sit between the class-key and the name.
-set(_attributes "((\\[\\[[^]]*\\]\\]|alignas\\([^)]*\\))[ \t\n]*)*")
+# An attribute, export macro, or alignas() may sit between the class-key and the name.
+set(_attributes "((\\[\\[[^]]*\\]\\]|alignas\\([^)]*\\)|COUCHBASE_CXX_EXPORT_TYPE|COUCHBASE_CXX_EXPORT)[ \t\n]*)*")
 string(REGEX MATCHALL "(class|struct)[ \t\n]+${_attributes}[A-Za-z_][A-Za-z0-9_]*([ \t\n]+final)?[ \t\n]*[:{]" _definitions "${_text}")
 foreach(_match IN LISTS _definitions)
   string(REGEX REPLACE "^(class|struct)[ \t\n]+${_attributes}([A-Za-z_][A-Za-z0-9_]*).*" "\\4" _name "${_match}")

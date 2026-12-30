@@ -11,7 +11,20 @@ function(define_example name)
     ${name} SYSTEM BEFORE PRIVATE $<BUILD_INTERFACE:$<TARGET_PROPERTY:spdlog::spdlog,INTERFACE_INCLUDE_DIRECTORIES>>
                                   $<BUILD_INTERFACE:$<TARGET_PROPERTY:asio,INTERFACE_INCLUDE_DIRECTORIES>>)
   propagate_public_compile_definitions(${name} spdlog::spdlog asio)
-  target_link_libraries(${name} PRIVATE ${CMAKE_THREAD_LIBS_INIT} taocpp::json ${couchbase_cxx_client_DEFAULT_LIBRARY})
+  set(_example_client_library ${couchbase_cxx_client_DEFAULT_LIBRARY})
+  if(MSVC AND TARGET couchbase_cxx_client::couchbase_cxx_client)
+    # Link examples against the shared DLL on MSVC to verify every public symbol is exported.
+    set(_example_client_library couchbase_cxx_client::couchbase_cxx_client)
+  endif()
+  target_link_libraries(
+    ${name} PRIVATE ${CMAKE_THREAD_LIBS_INIT} $<BUILD_INTERFACE:spdlog::spdlog> taocpp::json ${_example_client_library})
+  if(WIN32 AND _example_client_library STREQUAL "couchbase_cxx_client::couchbase_cxx_client")
+    add_custom_command(
+      TARGET ${name}
+      POST_BUILD
+      COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:couchbase_cxx_client::couchbase_cxx_client>
+              $<TARGET_FILE_DIR:${name}>)
+  endif()
   if(COUCHBASE_CXX_CLIENT_STATIC_BORINGSSL AND MSVC)
     # Ignore the `LNK4099: PDB ['crypto.pdb'|'ssl.pdb'] was not found` warnings, as we don't (atm) keep track of the
     # *.PDB from the BoringSSL build

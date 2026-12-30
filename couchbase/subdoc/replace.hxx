@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
 #include <couchbase/subdoc/fwd/command.hxx>
 #include <couchbase/subdoc/fwd/command_bundle.hxx>
 
@@ -95,7 +96,7 @@ private:
   {
   }
 
-  void encode(core::impl::subdoc::command_bundle& bundle) const;
+  COUCHBASE_CXX_EXPORT void encode(core::impl::subdoc::command_bundle& bundle) const;
 
   std::string path_;
   std::vector<std::byte> value_;

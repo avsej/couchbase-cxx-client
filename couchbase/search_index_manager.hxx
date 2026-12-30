@@ -21,6 +21,7 @@
 #include <couchbase/analyze_document_options.hxx>
 #include <couchbase/disallow_querying_search_index_options.hxx>
 #include <couchbase/drop_search_index_options.hxx>
+#include <couchbase/export.hxx>
 #include <couchbase/freeze_plan_search_index_options.hxx>
 #include <couchbase/get_all_search_indexes_options.hxx>
 #include <couchbase/get_indexed_search_index_options.hxx>
@@ -61,11 +62,12 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void get_index(std::string index_name,
-                 const get_search_index_options& options,
-                 get_search_index_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void get_index(std::string index_name,
+                                      const get_search_index_options& options,
+                                      get_search_index_handler&& handler) const;
 
-  [[nodiscard]] auto get_index(std::string index_name, const get_search_index_options& options = {})
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto get_index(std::string index_name,
+                                                    const get_search_index_options& options = {})
     const -> std::future<std::pair<error, management::search::index>>;
 
   /**
@@ -77,10 +79,11 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void get_all_indexes(const get_all_search_indexes_options& options,
-                       get_all_search_indexes_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void get_all_indexes(const get_all_search_indexes_options& options,
+                                            get_all_search_indexes_handler&& handler) const;
 
-  [[nodiscard]] auto get_all_indexes(const get_all_search_indexes_options& options = {}) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto get_all_indexes(
+    const get_all_search_indexes_options& options = {}) const
     -> std::future<std::pair<error, std::vector<management::search::index>>>;
 
   /**
@@ -93,13 +96,13 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void upsert_index(const management::search::index& search_index,
-                    const upsert_search_index_options& options,
-                    upsert_search_index_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void upsert_index(const management::search::index& search_index,
+                                         const upsert_search_index_options& options,
+                                         upsert_search_index_handler&& handler) const;
 
-  [[nodiscard]] auto upsert_index(const management::search::index& search_index,
-                                  const upsert_search_index_options& options = {}) const
-    -> std::future<error>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto upsert_index(
+    const management::search::index& search_index,
+    const upsert_search_index_options& options = {}) const -> std::future<error>;
 
   /**
    * Drops an index
@@ -111,13 +114,13 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void drop_index(std::string index_name,
-                  const drop_search_index_options& options,
-                  drop_search_index_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void drop_index(std::string index_name,
+                                       const drop_search_index_options& options,
+                                       drop_search_index_handler&& handler) const;
 
-  [[nodiscard]] auto drop_index(std::string index_name,
-                                const drop_search_index_options& options = {}) const
-    -> std::future<error>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto drop_index(
+    std::string index_name,
+    const drop_search_index_options& options = {}) const -> std::future<error>;
 
   /**
    * Retrieves the number of documents that have been indexed for an index
@@ -129,11 +132,12 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void get_indexed_documents_count(std::string index_name,
-                                   const get_indexed_search_index_options& options,
-                                   get_indexed_search_index_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void get_indexed_documents_count(
+    std::string index_name,
+    const get_indexed_search_index_options& options,
+    get_indexed_search_index_handler&& handler) const;
 
-  [[nodiscard]] auto get_indexed_documents_count(
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto get_indexed_documents_count(
     std::string index_name,
     const get_indexed_search_index_options& options = {}) const
     -> std::future<std::pair<error, std::uint64_t>>;
@@ -148,13 +152,13 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void pause_ingest(std::string index_name,
-                    const pause_ingest_search_index_options& options,
-                    pause_ingest_search_index_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void pause_ingest(std::string index_name,
+                                         const pause_ingest_search_index_options& options,
+                                         pause_ingest_search_index_handler&& handler) const;
 
-  [[nodiscard]] auto pause_ingest(std::string index_name,
-                                  const pause_ingest_search_index_options& options = {}) const
-    -> std::future<error>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto pause_ingest(
+    std::string index_name,
+    const pause_ingest_search_index_options& options = {}) const -> std::future<error>;
 
   /**
    * Resumes updates and maintenance for an index.
@@ -166,13 +170,13 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void resume_ingest(std::string index_name,
-                     const resume_ingest_search_index_options& options,
-                     resume_ingest_search_index_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void resume_ingest(std::string index_name,
+                                          const resume_ingest_search_index_options& options,
+                                          resume_ingest_search_index_handler&& handler) const;
 
-  [[nodiscard]] auto resume_ingest(std::string index_name,
-                                   const resume_ingest_search_index_options& options = {}) const
-    -> std::future<error>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto resume_ingest(
+    std::string index_name,
+    const resume_ingest_search_index_options& options = {}) const -> std::future<error>;
 
   /**
    * Allows querying against an index
@@ -184,13 +188,13 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void allow_querying(std::string index_name,
-                      const allow_querying_search_index_options& options,
-                      allow_querying_search_index_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void allow_querying(std::string index_name,
+                                           const allow_querying_search_index_options& options,
+                                           allow_querying_search_index_handler&& handler) const;
 
-  [[nodiscard]] auto allow_querying(std::string index_name,
-                                    const allow_querying_search_index_options& options = {}) const
-    -> std::future<error>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto allow_querying(
+    std::string index_name,
+    const allow_querying_search_index_options& options = {}) const -> std::future<error>;
 
   /**
    * Disallows querying against an index
@@ -202,11 +206,12 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void disallow_querying(std::string index_name,
-                         const disallow_querying_search_index_options& options,
-                         disallow_querying_search_index_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void disallow_querying(
+    std::string index_name,
+    const disallow_querying_search_index_options& options,
+    disallow_querying_search_index_handler&& handler) const;
 
-  [[nodiscard]] auto disallow_querying(
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto disallow_querying(
     std::string index_name,
     const disallow_querying_search_index_options& options = {}) const -> std::future<error>;
 
@@ -220,13 +225,13 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void freeze_plan(std::string index_name,
-                   const freeze_plan_search_index_options& options,
-                   freeze_plan_search_index_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void freeze_plan(std::string index_name,
+                                        const freeze_plan_search_index_options& options,
+                                        freeze_plan_search_index_handler&& handler) const;
 
-  [[nodiscard]] auto freeze_plan(std::string index_name,
-                                 const freeze_plan_search_index_options& options = {}) const
-    -> std::future<error>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto freeze_plan(
+    std::string index_name,
+    const freeze_plan_search_index_options& options = {}) const -> std::future<error>;
 
   /**
    * Unfreeze the assignment of index partitions to nodes.
@@ -238,13 +243,13 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void unfreeze_plan(std::string index_name,
-                     const unfreeze_plan_search_index_options& options,
-                     unfreeze_plan_search_index_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void unfreeze_plan(std::string index_name,
+                                          const unfreeze_plan_search_index_options& options,
+                                          unfreeze_plan_search_index_handler&& handler) const;
 
-  [[nodiscard]] auto unfreeze_plan(std::string index_name,
-                                   const unfreeze_plan_search_index_options& options = {}) const
-    -> std::future<error>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto unfreeze_plan(
+    std::string index_name,
+    const unfreeze_plan_search_index_options& options = {}) const -> std::future<error>;
 
   /**
    * Allows to see how a document is analyzed against a specific index.
@@ -295,20 +300,20 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void analyze_document(std::string index_name,
-                        std::string document,
-                        const analyze_document_options& options,
-                        analyze_document_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void analyze_document(std::string index_name,
+                                             std::string document,
+                                             const analyze_document_options& options,
+                                             analyze_document_handler&& handler) const;
 
-  [[nodiscard]] auto analyze_document(std::string index_name,
-                                      std::string document,
-                                      const analyze_document_options& options) const
-    -> std::future<std::pair<error, std::vector<std::string>>>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto analyze_document(std::string index_name,
+                                                           std::string document,
+                                                           const analyze_document_options& options)
+    const -> std::future<std::pair<error, std::vector<std::string>>>;
 
 private:
   friend class cluster;
 
-  explicit search_index_manager(core::cluster core);
+  COUCHBASE_CXX_EXPORT explicit search_index_manager(core::cluster core);
 
   std::shared_ptr<search_index_manager_impl> impl_;
 };

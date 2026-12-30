@@ -15,6 +15,8 @@
  */
 #pragma once
 
+#include <couchbase/export.hxx>
+
 #include <string>
 
 namespace couchbase::transactions
@@ -23,11 +25,11 @@ namespace couchbase::transactions
  * @brief  Offline, serializable representation of a bucket, scope, and collection
  */
 struct transaction_keyspace {
-  transaction_keyspace(std::string bucket_name,
-                       std::string scope_name,
-                       std::string collection_name);
+  COUCHBASE_CXX_EXPORT transaction_keyspace(std::string bucket_name,
+                                            std::string scope_name,
+                                            std::string collection_name);
 
-  explicit transaction_keyspace(const std::string& bucket_name);
+  COUCHBASE_CXX_EXPORT explicit transaction_keyspace(const std::string& bucket_name);
 
   auto operator==(const transaction_keyspace& keyspace) const -> bool
   {
@@ -44,7 +46,7 @@ struct transaction_keyspace {
    *
    * @return true if valid.
    */
-  auto valid() const -> bool;
+  COUCHBASE_CXX_EXPORT auto valid() const -> bool;
 
   /** @private */
   template<typename OStream>

@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
 #include <couchbase/geo_point.hxx>
 #include <couchbase/search_geo_distance_units.hxx>
 #include <couchbase/search_sort.hxx>
@@ -32,7 +33,7 @@ namespace couchbase
  *
  * @since 1.0.0
  */
-class search_sort_geo_distance : public search_sort
+class COUCHBASE_CXX_EXPORT_TYPE search_sort_geo_distance : public search_sort
 {
 public:
   search_sort_geo_distance(geo_point location, std::string field)
@@ -56,7 +57,7 @@ public:
    * @since 1.0.0
    * @committed
    */
-  auto descending(bool desc) -> search_sort_geo_distance&;
+  COUCHBASE_CXX_EXPORT auto descending(bool desc) -> search_sort_geo_distance&;
 
   /**
    * Specifies the unit used for sorting
@@ -66,7 +67,7 @@ public:
    * @since 1.0.0
    * @committed
    */
-  auto unit(search_geo_distance_units unit) -> search_sort_geo_distance&;
+  COUCHBASE_CXX_EXPORT auto unit(search_geo_distance_units unit) -> search_sort_geo_distance&;
 
   /**
    * @return encoded representation of the search facet.
@@ -74,7 +75,7 @@ public:
    * @since 1.0.0
    * @internal
    */
-  [[nodiscard]] auto encode() const -> encoded_search_sort override;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto encode() const -> encoded_search_sort override;
 
 private:
   geo_point location_;

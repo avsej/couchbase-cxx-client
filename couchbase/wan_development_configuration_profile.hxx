@@ -19,12 +19,13 @@
 
 #include <couchbase/cluster_options.hxx>
 #include <couchbase/configuration_profile.hxx>
+#include <couchbase/export.hxx>
 
 #include <chrono>
 
 namespace couchbase
 {
-class wan_development_configuration_profile : public configuration_profile
+class COUCHBASE_CXX_EXPORT_TYPE wan_development_configuration_profile : public configuration_profile
 {
 public:
   void apply(cluster_options& options) override

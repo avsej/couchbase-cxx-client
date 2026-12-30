@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
+
 #include <optional>
 
 namespace couchbase
@@ -32,7 +34,7 @@ struct encoded_search_sort;
  *
  * @since 1.0.0
  */
-class search_sort
+class COUCHBASE_CXX_EXPORT_TYPE search_sort
 {
 public:
   virtual ~search_sort() = default;

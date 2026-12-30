@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
+
 #include <cstdint>
 #include <map>
 #include <memory>
@@ -24,7 +26,7 @@
 
 namespace couchbase::metrics
 {
-class value_recorder
+class COUCHBASE_CXX_EXPORT_TYPE value_recorder
 {
 public:
   value_recorder() = default;
@@ -37,7 +39,7 @@ public:
   virtual void record_value(std::int64_t value) = 0;
 };
 
-class meter
+class COUCHBASE_CXX_EXPORT_TYPE meter
 {
 public:
   meter() = default;

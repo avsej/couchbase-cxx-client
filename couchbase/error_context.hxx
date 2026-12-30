@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
+
 #include <memory>
 #include <string>
 
@@ -34,16 +36,16 @@ class error_context
 public:
   error_context() = default;
 
-  explicit operator bool() const;
+  COUCHBASE_CXX_EXPORT explicit operator bool() const;
 
-  [[nodiscard]] auto to_json(
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto to_json(
     error_context_json_format format = error_context_json_format::compact) const -> std::string;
 
-  [[nodiscard]] auto impl() const -> std::shared_ptr<internal_error_context>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto impl() const -> std::shared_ptr<internal_error_context>;
 
 private:
   friend struct internal_error_context;
-  explicit error_context(std::shared_ptr<internal_error_context> impl);
+  COUCHBASE_CXX_EXPORT explicit error_context(std::shared_ptr<internal_error_context> impl);
 
   std::shared_ptr<internal_error_context> impl_{ nullptr };
 };

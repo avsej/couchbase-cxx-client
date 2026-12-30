@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
+
 #include <optional>
 #include <string>
 #include <string_view>
@@ -52,7 +54,7 @@ enum class lookup_in_macro {
  * @since 1.0.0
  * @volatile
  */
-auto
+COUCHBASE_CXX_EXPORT auto
 to_lookup_in_macro(std::string_view input) -> std::optional<lookup_in_macro>;
 
 /**
@@ -64,6 +66,6 @@ to_lookup_in_macro(std::string_view input) -> std::optional<lookup_in_macro>;
  * @since 1.0.0
  * @volatile
  */
-auto
+COUCHBASE_CXX_EXPORT auto
 to_string(lookup_in_macro value) -> std::string;
 } // namespace couchbase::subdoc

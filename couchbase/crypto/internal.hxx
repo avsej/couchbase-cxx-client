@@ -18,6 +18,7 @@
 #pragma once
 
 #include <couchbase/error.hxx>
+#include <couchbase/export.hxx>
 
 #include <cstddef>
 #include <utility>
@@ -25,18 +26,18 @@
 
 namespace couchbase::crypto::internal
 {
-auto
+COUCHBASE_CXX_EXPORT auto
 generate_initialization_vector() -> std::pair<error, std::vector<std::byte>>;
 
 namespace aead_aes_256_cbc_hmac_sha512
 {
-auto
+COUCHBASE_CXX_EXPORT auto
 encrypt(std::vector<std::byte> key,
         std::vector<std::byte> iv,
         std::vector<std::byte> plaintext,
         std::vector<std::byte> associated_data) -> std::pair<error, std::vector<std::byte>>;
 
-auto
+COUCHBASE_CXX_EXPORT auto
 decrypt(std::vector<std::byte> key,
         std::vector<std::byte> ciphertext,
         std::vector<std::byte> associated_data) -> std::pair<error, std::vector<std::byte>>;

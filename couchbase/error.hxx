@@ -18,6 +18,7 @@
 #pragma once
 
 #include <couchbase/error_context.hxx>
+#include <couchbase/export.hxx>
 #include <couchbase/node_id.hxx>
 
 #include <memory>
@@ -31,7 +32,7 @@ class error
 {
 public:
   error() = default;
-  error(std::error_code ec, std::string message = {}, error_context ctx = {});
+  COUCHBASE_CXX_EXPORT error(std::error_code ec, std::string message = {}, error_context ctx = {});
 
   /**
    * Constructs an error that wraps another error as its underlying cause.
@@ -39,7 +40,10 @@ public:
    * @since 1.0.0
    * @committed
    */
-  error(std::error_code ec, std::string message, error_context ctx, error cause);
+  COUCHBASE_CXX_EXPORT error(std::error_code ec,
+                             std::string message,
+                             error_context ctx,
+                             error cause);
 
   /**
    * Constructs an error carrying the identity of the cluster node that
@@ -49,7 +53,10 @@ public:
    * @since 1.3.2
    * @uncommitted
    */
-  error(std::error_code ec, std::string message, error_context ctx, couchbase::node_id node_id);
+  COUCHBASE_CXX_EXPORT error(std::error_code ec,
+                             std::string message,
+                             error_context ctx,
+                             couchbase::node_id node_id);
 
   /**
    * Constructs an error that both wraps an underlying cause and carries the
@@ -61,16 +68,16 @@ public:
    * @since 1.3.2
    * @uncommitted
    */
-  error(std::error_code ec,
-        std::string message,
-        error_context ctx,
-        error cause,
-        couchbase::node_id node_id);
+  COUCHBASE_CXX_EXPORT error(std::error_code ec,
+                             std::string message,
+                             error_context ctx,
+                             error cause,
+                             couchbase::node_id node_id);
 
-  [[nodiscard]] auto ec() const -> std::error_code;
-  [[nodiscard]] auto message() const -> const std::string&;
-  [[nodiscard]] auto ctx() const -> const error_context&;
-  [[nodiscard]] auto cause() const -> std::optional<error>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto ec() const -> std::error_code;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto message() const -> const std::string&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto ctx() const -> const error_context&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto cause() const -> std::optional<error>;
 
   /**
    * Returns the identity of the cluster node where the error occurred.
@@ -83,10 +90,10 @@ public:
    * @since 1.3.2
    * @uncommitted
    */
-  [[nodiscard]] auto node_id() const -> const couchbase::node_id&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto node_id() const -> const couchbase::node_id&;
 
-  explicit operator bool() const;
-  auto operator==(const error& other) const -> bool;
+  COUCHBASE_CXX_EXPORT explicit operator bool() const;
+  COUCHBASE_CXX_EXPORT auto operator==(const error& other) const -> bool;
 
 private:
   std::error_code ec_{};

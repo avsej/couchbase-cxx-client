@@ -23,6 +23,7 @@
 #include <couchbase/error.hxx>
 #include <couchbase/exists_options.hxx>
 #include <couchbase/expiry.hxx>
+#include <couchbase/export.hxx>
 #include <couchbase/get_all_replicas_options.hxx>
 #include <couchbase/get_and_lock_options.hxx>
 #include <couchbase/get_and_touch_options.hxx>
@@ -93,7 +94,7 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto bucket_name() const -> const std::string&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto bucket_name() const -> const std::string&;
 
   /**
    * Returns name of the scope where the collection is defined.
@@ -103,7 +104,7 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto scope_name() const -> const std::string&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto scope_name() const -> const std::string&;
 
   /**
    * Returns name of the collection.
@@ -113,7 +114,7 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto name() const -> const std::string&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto name() const -> const std::string&;
 
   /**
    * Provides access to the binary APIs, not used for JSON documents.
@@ -123,7 +124,7 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto binary() const -> binary_collection;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto binary() const -> binary_collection;
 
   /**
    * Fetches the full document from this collection.
@@ -140,7 +141,9 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void get(std::string document_id, const get_options& options, get_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void get(std::string document_id,
+                                const get_options& options,
+                                get_handler&& handler) const;
 
   /**
    * Fetches the full document from this collection.
@@ -157,7 +160,8 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto get(std::string document_id, const get_options& options = {}) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto get(std::string document_id,
+                                              const get_options& options = {}) const
     -> std::future<std::pair<error, get_result>>;
 
   /**
@@ -176,10 +180,10 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void get_and_touch(std::string document_id,
-                     std::chrono::seconds duration,
-                     const get_and_touch_options& options,
-                     get_and_touch_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void get_and_touch(std::string document_id,
+                                          std::chrono::seconds duration,
+                                          const get_and_touch_options& options,
+                                          get_and_touch_handler&& handler) const;
 
   /**
    * Fetches a full document and resets its expiration time to the value provided.
@@ -197,10 +201,10 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto get_and_touch(std::string document_id,
-                                   std::chrono::seconds duration,
-                                   const get_and_touch_options& options = {}) const
-    -> std::future<std::pair<error, get_result>>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto get_and_touch(
+    std::string document_id,
+    std::chrono::seconds duration,
+    const get_and_touch_options& options = {}) const -> std::future<std::pair<error, get_result>>;
 
   /**
    * Fetches a full document and resets its expiration time to the absolute value provided.
@@ -218,10 +222,10 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void get_and_touch(std::string document_id,
-                     std::chrono::system_clock::time_point time_point,
-                     const get_and_touch_options& options,
-                     get_and_touch_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void get_and_touch(std::string document_id,
+                                          std::chrono::system_clock::time_point time_point,
+                                          const get_and_touch_options& options,
+                                          get_and_touch_handler&& handler) const;
 
   /**
    * Fetches a full document and resets its expiration time to the absolute value provided.
@@ -239,10 +243,10 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto get_and_touch(std::string document_id,
-                                   std::chrono::system_clock::time_point time_point,
-                                   const get_and_touch_options& options = {}) const
-    -> std::future<std::pair<error, get_result>>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto get_and_touch(
+    std::string document_id,
+    std::chrono::system_clock::time_point time_point,
+    const get_and_touch_options& options = {}) const -> std::future<std::pair<error, get_result>>;
 
   /**
    * Updates the expiration a document given an id, without modifying or returning its value.
@@ -260,10 +264,10 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void touch(std::string document_id,
-             std::chrono::seconds duration,
-             const touch_options& options,
-             touch_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void touch(std::string document_id,
+                                  std::chrono::seconds duration,
+                                  const touch_options& options,
+                                  touch_handler&& handler) const;
 
   /**
    * Updates the expiration a document given an id, without modifying or returning its value.
@@ -281,9 +285,9 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto touch(std::string document_id,
-                           std::chrono::seconds duration,
-                           const touch_options& options = {}) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto touch(std::string document_id,
+                                                std::chrono::seconds duration,
+                                                const touch_options& options = {}) const
     -> std::future<std::pair<error, result>>;
 
   /**
@@ -302,10 +306,10 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void touch(std::string document_id,
-             std::chrono::system_clock::time_point time_point,
-             const touch_options& options,
-             touch_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void touch(std::string document_id,
+                                  std::chrono::system_clock::time_point time_point,
+                                  const touch_options& options,
+                                  touch_handler&& handler) const;
 
   /**
    * Updates the expiration a document given an id, without modifying or returning its value.
@@ -323,9 +327,9 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto touch(std::string document_id,
-                           std::chrono::system_clock::time_point time_point,
-                           const touch_options& options = {}) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto touch(std::string document_id,
+                                                std::chrono::system_clock::time_point time_point,
+                                                const touch_options& options = {}) const
     -> std::future<std::pair<error, result>>;
 
   /**
@@ -350,9 +354,9 @@ public:
    * @cng_since{1.4.0}
    * @cng_uncommitted
    */
-  void get_any_replica(std::string document_id,
-                       const get_any_replica_options& options,
-                       get_any_replica_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void get_any_replica(std::string document_id,
+                                            const get_any_replica_options& options,
+                                            get_any_replica_handler&& handler) const;
 
   /**
    * Reads all available replicas, and returns the first found.
@@ -383,8 +387,9 @@ public:
    * @cng_since{1.4.0}
    * @cng_uncommitted
    */
-  [[nodiscard]] auto get_any_replica(std::string document_id,
-                                     const get_any_replica_options& options = {}) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto get_any_replica(
+    std::string document_id,
+    const get_any_replica_options& options = {}) const
     -> std::future<std::pair<error, get_replica_result>>;
 
   /**
@@ -416,10 +421,10 @@ public:
    * @since 1.5.0
    * @committed
    */
-  void get_replica(std::string document_id,
-                   const get_replica_strategy& strategy,
-                   const get_replica_options& options,
-                   get_replica_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void get_replica(std::string document_id,
+                                        const get_replica_strategy& strategy,
+                                        const get_replica_options& options,
+                                        get_replica_handler&& handler) const;
 
   /**
    * Reads from the replica the strategy selects.
@@ -452,9 +457,9 @@ public:
    * @since 1.5.0
    * @committed
    */
-  [[nodiscard]] auto get_replica(std::string document_id,
-                                 const get_replica_strategy& strategy,
-                                 const get_replica_options& options = {}) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto get_replica(std::string document_id,
+                                                      const get_replica_strategy& strategy,
+                                                      const get_replica_options& options = {}) const
     -> std::future<std::pair<error, get_replica_result>>;
 
   /**
@@ -482,9 +487,9 @@ public:
    * @cng_since{1.4.0}
    * @cng_uncommitted
    */
-  void get_all_replicas(std::string document_id,
-                        const get_all_replicas_options& options,
-                        get_all_replicas_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void get_all_replicas(std::string document_id,
+                                             const get_all_replicas_options& options,
+                                             get_all_replicas_handler&& handler) const;
 
   /**
    * Reads from all available replicas and the active node and returns the results as a vector.
@@ -518,8 +523,9 @@ public:
    * @cng_since{1.4.0}
    * @cng_uncommitted
    */
-  [[nodiscard]] auto get_all_replicas(std::string document_id,
-                                      const get_all_replicas_options& options = {}) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto get_all_replicas(
+    std::string document_id,
+    const get_all_replicas_options& options = {}) const
     -> std::future<std::pair<error, get_all_replicas_result>>;
 
   /**
@@ -537,10 +543,10 @@ public:
    * @since 1.0.0
    * @uncommitted
    */
-  void upsert(std::string document_id,
-              codec::encoded_value document,
-              const upsert_options& options,
-              upsert_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void upsert(std::string document_id,
+                                   codec::encoded_value document,
+                                   const upsert_options& options,
+                                   upsert_handler&& handler) const;
 
   /**
    * Upserts a full document which might or might not exist yet with custom options.
@@ -586,9 +592,9 @@ public:
    * @since 1.0.0
    * @uncommitted
    */
-  [[nodiscard]] auto upsert(std::string document_id,
-                            codec::encoded_value document,
-                            const upsert_options& options) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto upsert(std::string document_id,
+                                                 codec::encoded_value document,
+                                                 const upsert_options& options) const
     -> std::future<std::pair<error, mutation_result>>;
 
   /**
@@ -632,10 +638,10 @@ public:
    * @since 1.0.0
    * @uncommitted
    */
-  void insert(std::string document_id,
-              codec::encoded_value document,
-              const insert_options& options,
-              insert_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void insert(std::string document_id,
+                                   codec::encoded_value document,
+                                   const insert_options& options,
+                                   insert_handler&& handler) const;
 
   /**
    * Inserts a full document which does not exist yet with custom options.
@@ -684,9 +690,9 @@ public:
    * @since 1.0.0
    * @uncommitted
    */
-  [[nodiscard]] auto insert(std::string document_id,
-                            codec::encoded_value document,
-                            const insert_options& options) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto insert(std::string document_id,
+                                                 codec::encoded_value document,
+                                                 const insert_options& options) const
     -> std::future<std::pair<error, mutation_result>>;
 
   /**
@@ -734,10 +740,10 @@ public:
    * @since 1.0.0
    * @uncommitted
    */
-  void replace(std::string document_id,
-               codec::encoded_value document,
-               const replace_options& options,
-               replace_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void replace(std::string document_id,
+                                    codec::encoded_value document,
+                                    const replace_options& options,
+                                    replace_handler&& handler) const;
 
   /**
    * Replaces a full document which already exists.
@@ -788,9 +794,9 @@ public:
    * @since 1.0.0
    * @uncommitted
    */
-  [[nodiscard]] auto replace(std::string document_id,
-                             codec::encoded_value document,
-                             const replace_options& options) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto replace(std::string document_id,
+                                                  codec::encoded_value document,
+                                                  const replace_options& options) const
     -> std::future<std::pair<error, mutation_result>>;
 
   /**
@@ -843,9 +849,9 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void remove(std::string document_id,
-              const remove_options& options,
-              remove_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void remove(std::string document_id,
+                                   const remove_options& options,
+                                   remove_handler&& handler) const;
 
   /**
    * Removes a Document from a collection.
@@ -864,7 +870,8 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto remove(std::string document_id, const remove_options& options = {}) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto remove(std::string document_id,
+                                                 const remove_options& options = {}) const
     -> std::future<std::pair<error, mutation_result>>;
 
   /**
@@ -887,10 +894,10 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void mutate_in(std::string document_id,
-                 const mutate_in_specs& specs,
-                 const mutate_in_options& options,
-                 mutate_in_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void mutate_in(std::string document_id,
+                                      const mutate_in_specs& specs,
+                                      const mutate_in_options& options,
+                                      mutate_in_handler&& handler) const;
 
   /**
    * Performs mutations to document fragments
@@ -912,9 +919,9 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto mutate_in(std::string document_id,
-                               const mutate_in_specs& specs,
-                               const mutate_in_options& options = {}) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto mutate_in(std::string document_id,
+                                                    const mutate_in_specs& specs,
+                                                    const mutate_in_options& options = {}) const
     -> std::future<std::pair<error, mutate_in_result>>;
 
   /**
@@ -933,10 +940,10 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void lookup_in(std::string document_id,
-                 const lookup_in_specs& specs,
-                 const lookup_in_options& options,
-                 lookup_in_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void lookup_in(std::string document_id,
+                                      const lookup_in_specs& specs,
+                                      const lookup_in_options& options,
+                                      lookup_in_handler&& handler) const;
 
   /**
    * Performs lookups to document fragments with default options.
@@ -954,9 +961,9 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto lookup_in(std::string document_id,
-                               const lookup_in_specs& specs,
-                               const lookup_in_options& options = {}) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto lookup_in(std::string document_id,
+                                                    const lookup_in_specs& specs,
+                                                    const lookup_in_options& options = {}) const
     -> std::future<std::pair<error, lookup_in_result>>;
 
   /**
@@ -985,10 +992,10 @@ public:
    * @cng_since{1.4.0}
    * @cng_uncommitted
    */
-  void lookup_in_all_replicas(std::string document_id,
-                              const lookup_in_specs& specs,
-                              const lookup_in_all_replicas_options& options,
-                              lookup_in_all_replicas_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void lookup_in_all_replicas(std::string document_id,
+                                                   const lookup_in_specs& specs,
+                                                   const lookup_in_all_replicas_options& options,
+                                                   lookup_in_all_replicas_handler&& handler) const;
 
   /**
    * Performs lookups to document fragments with default options from all replicas and the active
@@ -1016,10 +1023,11 @@ public:
    * @cng_since{1.4.0}
    * @cng_uncommitted
    */
-  [[nodiscard]] auto lookup_in_all_replicas(std::string document_id,
-                                            const lookup_in_specs& specs,
-                                            const lookup_in_all_replicas_options& options = {})
-    const -> std::future<std::pair<error, lookup_in_all_replicas_result>>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto lookup_in_all_replicas(
+    std::string document_id,
+    const lookup_in_specs& specs,
+    const lookup_in_all_replicas_options& options = {}) const
+    -> std::future<std::pair<error, lookup_in_all_replicas_result>>;
 
   /**
    * Performs lookups to document fragments with default options from all replicas and returns the
@@ -1043,10 +1051,10 @@ public:
    * @cng_since{1.4.0}
    * @cng_uncommitted
    */
-  void lookup_in_any_replica(std::string document_id,
-                             const lookup_in_specs& specs,
-                             const lookup_in_any_replica_options& options,
-                             lookup_in_any_replica_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void lookup_in_any_replica(std::string document_id,
+                                                  const lookup_in_specs& specs,
+                                                  const lookup_in_any_replica_options& options,
+                                                  lookup_in_any_replica_handler&& handler) const;
 
   /**
    * Performs lookups to document fragments with default options from all replicas and returns the
@@ -1070,9 +1078,10 @@ public:
    * @cng_since{1.4.0}
    * @cng_uncommitted
    */
-  [[nodiscard]] auto lookup_in_any_replica(std::string document_id,
-                                           const lookup_in_specs& specs,
-                                           const lookup_in_any_replica_options& options = {}) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto lookup_in_any_replica(
+    std::string document_id,
+    const lookup_in_specs& specs,
+    const lookup_in_any_replica_options& options = {}) const
     -> std::future<std::pair<error, lookup_in_replica_result>>;
 
   /**
@@ -1086,10 +1095,10 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void get_and_lock(std::string document_id,
-                    std::chrono::seconds lock_duration,
-                    const get_and_lock_options& options,
-                    get_and_lock_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void get_and_lock(std::string document_id,
+                                         std::chrono::seconds lock_duration,
+                                         const get_and_lock_options& options,
+                                         get_and_lock_handler&& handler) const;
 
   /**
    * Gets a document for a given id and places a pessimistic lock on it for mutations
@@ -1102,10 +1111,10 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto get_and_lock(std::string document_id,
-                                  std::chrono::seconds lock_duration,
-                                  const get_and_lock_options& options = {}) const
-    -> std::future<std::pair<error, get_result>>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto get_and_lock(
+    std::string document_id,
+    std::chrono::seconds lock_duration,
+    const get_and_lock_options& options = {}) const -> std::future<std::pair<error, get_result>>;
 
   /**
    * Unlocks a document if it has been locked previously, with default options.
@@ -1125,10 +1134,10 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void unlock(std::string document_id,
-              couchbase::cas cas,
-              const unlock_options& options,
-              unlock_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void unlock(std::string document_id,
+                                   couchbase::cas cas,
+                                   const unlock_options& options,
+                                   unlock_handler&& handler) const;
 
   /**
    * Unlocks a document if it has been locked previously, with default options.
@@ -1148,9 +1157,10 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto unlock(std::string document_id,
-                            couchbase::cas cas,
-                            const unlock_options& options = {}) const -> std::future<error>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto unlock(std::string document_id,
+                                                 couchbase::cas cas,
+                                                 const unlock_options& options = {}) const
+    -> std::future<error>;
 
   /**
    * Checks if the document exists on the server.
@@ -1165,9 +1175,9 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void exists(std::string document_id,
-              const exists_options& options,
-              exists_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void exists(std::string document_id,
+                                   const exists_options& options,
+                                   exists_handler&& handler) const;
 
   /**
    * Checks if the document exists on the server.
@@ -1182,7 +1192,8 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto exists(std::string document_id, const exists_options& options = {}) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto exists(std::string document_id,
+                                                 const exists_options& options = {}) const
     -> std::future<std::pair<error, exists_result>>;
 
   /**
@@ -1207,7 +1218,9 @@ public:
    * @cng_since{1.4.0}
    * @cng_uncommitted
    */
-  void scan(const scan_type& scan_type, const scan_options& options, scan_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void scan(const scan_type& scan_type,
+                                 const scan_options& options,
+                                 scan_handler&& handler) const;
 
   /**
    * Performs a key-value scan operation on the collection.
@@ -1231,7 +1244,8 @@ public:
    * @cng_since{1.4.0}
    * @cng_uncommitted
    */
-  [[nodiscard]] auto scan(const scan_type& scan_type, const scan_options& options = {}) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto scan(const scan_type& scan_type,
+                                               const scan_options& options = {}) const
     -> std::future<std::pair<error, scan_result>>;
 
   /**
@@ -1264,9 +1278,9 @@ public:
    * @since 1.3.2
    * @uncommitted
    */
-  void node_id_for(std::string document_id,
-                   const node_id_for_options& options,
-                   node_id_for_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void node_id_for(std::string document_id,
+                                        const node_id_for_options& options,
+                                        node_id_for_handler&& handler) const;
 
   /**
    * Resolves a document key to the identity of the cluster node that currently
@@ -1287,8 +1301,8 @@ public:
    * @since 1.3.2
    * @uncommitted
    */
-  [[nodiscard]] auto node_id_for(std::string document_id,
-                                 const node_id_for_options& options = {}) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto node_id_for(std::string document_id,
+                                                      const node_id_for_options& options = {}) const
     -> std::future<std::pair<error, node_id>>;
 
   /**
@@ -1336,7 +1350,8 @@ public:
    * @since 1.3.2
    * @uncommitted
    */
-  void node_ids(const node_ids_options& options, node_ids_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void node_ids(const node_ids_options& options,
+                                     node_ids_handler&& handler) const;
 
   /**
    * Returns the cluster nodes that currently serve key-value traffic for
@@ -1360,16 +1375,17 @@ public:
    * @since 1.3.2
    * @uncommitted
    */
-  [[nodiscard]] auto node_ids(const node_ids_options& options = {}) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto node_ids(const node_ids_options& options = {}) const
     -> std::future<std::pair<error, std::vector<node_id>>>;
 
-  [[nodiscard]] auto query_indexes() const -> collection_query_index_manager;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto query_indexes() const -> collection_query_index_manager;
 
 private:
   friend class bucket;
   friend class scope;
 
-  [[nodiscard]] auto crypto_manager() const -> const std::shared_ptr<crypto::manager>&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto crypto_manager() const
+    -> const std::shared_ptr<crypto::manager>&;
 
   template<typename Transcoder, typename Document>
   [[nodiscard]] auto create_encode_fn(Document document) const
@@ -1387,41 +1403,41 @@ private:
     }
   }
 
-  void replace(std::string document_id,
-               std::function<codec::encoded_value()> document_fn,
-               const replace_options& options,
-               replace_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void replace(std::string document_id,
+                                    std::function<codec::encoded_value()> document_fn,
+                                    const replace_options& options,
+                                    replace_handler&& handler) const;
 
-  auto replace(std::string document_id,
-               std::function<codec::encoded_value()> document_fn,
-               const replace_options& options) const
+  COUCHBASE_CXX_EXPORT auto replace(std::string document_id,
+                                    std::function<codec::encoded_value()> document_fn,
+                                    const replace_options& options) const
     -> std::future<std::pair<error, mutation_result>>;
 
-  void upsert(std::string document_id,
-              std::function<codec::encoded_value()> document_fn,
-              const upsert_options& options,
-              upsert_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void upsert(std::string document_id,
+                                   std::function<codec::encoded_value()> document_fn,
+                                   const upsert_options& options,
+                                   upsert_handler&& handler) const;
 
-  auto upsert(std::string document_id,
-              std::function<codec::encoded_value()> document_fn,
-              const upsert_options& options) const
+  COUCHBASE_CXX_EXPORT auto upsert(std::string document_id,
+                                   std::function<codec::encoded_value()> document_fn,
+                                   const upsert_options& options) const
     -> std::future<std::pair<error, mutation_result>>;
 
-  void insert(std::string document_id,
-              std::function<codec::encoded_value()> document_fn,
-              const insert_options& options,
-              insert_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void insert(std::string document_id,
+                                   std::function<codec::encoded_value()> document_fn,
+                                   const insert_options& options,
+                                   insert_handler&& handler) const;
 
-  auto insert(std::string document_id,
-              std::function<codec::encoded_value()> document_fn,
-              const insert_options& options) const
+  COUCHBASE_CXX_EXPORT auto insert(std::string document_id,
+                                   std::function<codec::encoded_value()> document_fn,
+                                   const insert_options& options) const
     -> std::future<std::pair<error, mutation_result>>;
 
-  collection(core::cluster core,
-             std::string_view bucket_name,
-             std::string_view scope_name,
-             std::string_view name,
-             std::shared_ptr<crypto::manager> crypto_manager);
+  COUCHBASE_CXX_EXPORT collection(core::cluster core,
+                                  std::string_view bucket_name,
+                                  std::string_view scope_name,
+                                  std::string_view name,
+                                  std::shared_ptr<crypto::manager> crypto_manager);
 
   std::shared_ptr<collection_impl> impl_;
 };

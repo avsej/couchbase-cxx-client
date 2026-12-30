@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
+
 #include <cstdint>
 #include <optional>
 
@@ -29,7 +31,7 @@ struct encoded_search_query;
 /**
  * Base class for full text search queries.
  */
-class search_query
+class COUCHBASE_CXX_EXPORT_TYPE search_query
 {
 public:
   virtual ~search_query() = default;

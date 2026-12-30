@@ -15,6 +15,7 @@
  */
 #pragma once
 
+#include <couchbase/export.hxx>
 #include <couchbase/transactions/transaction_get_multi_options.hxx>
 #include <couchbase/transactions/transaction_get_multi_replicas_from_preferred_server_group_options.hxx>
 #include <couchbase/transactions/transaction_get_multi_replicas_from_preferred_server_group_result.hxx>
@@ -44,7 +45,7 @@ using async_err_handler = std::function<void(error)>;
  *
  * @snippet{trimleft} test/test_transaction_examples.cxx simple-async-txn
  */
-class async_attempt_context
+class COUCHBASE_CXX_EXPORT_TYPE async_attempt_context
 {
 public:
   virtual ~async_attempt_context() = default;
@@ -173,10 +174,10 @@ public:
    * @param opts Options for the query
    * @param handler Handler which implements @ref async_query_handler.
    */
-  void query(const scope& scope,
-             std::string statement,
-             transaction_query_options opts,
-             async_query_handler&& handler);
+  COUCHBASE_CXX_EXPORT void query(const scope& scope,
+                                  std::string statement,
+                                  transaction_query_options opts,
+                                  async_query_handler&& handler);
 
   /**
    * Perform a query.

@@ -19,6 +19,7 @@
 
 #include <couchbase/codec/binary_noop_serializer.hxx>
 #include <couchbase/codec/encoded_value.hxx>
+#include <couchbase/export.hxx>
 #include <couchbase/search_row_locations.hxx>
 
 #include <memory>
@@ -42,34 +43,34 @@ public:
    * @since 1.0.0
    * @volatile
    */
-  explicit search_row(internal_search_row internal);
-  search_row(search_row&& other) noexcept;
-  ~search_row();
-  auto operator=(search_row&& other) noexcept -> search_row&;
+  COUCHBASE_CXX_EXPORT explicit search_row(internal_search_row internal);
+  COUCHBASE_CXX_EXPORT search_row(search_row&& other) noexcept;
+  COUCHBASE_CXX_EXPORT ~search_row();
+  COUCHBASE_CXX_EXPORT auto operator=(search_row&& other) noexcept -> search_row&;
 
   /**
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto index() const -> const std::string&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto index() const -> const std::string&;
 
   /**
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto id() const -> const std::string&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto id() const -> const std::string&;
 
   /**
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto score() const -> double;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto score() const -> double;
 
   /**
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto fields() const -> const codec::binary&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto fields() const -> const codec::binary&;
 
   template<typename Serializer,
            typename Document = typename Serializer::document_type,
@@ -86,19 +87,21 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto explanation() const -> const codec::binary&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto explanation() const -> const codec::binary&;
 
   /**
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto locations() const -> const std::optional<search_row_locations>&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto locations() const
+    -> const std::optional<search_row_locations>&;
 
   /**
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto fragments() const -> const std::map<std::string, std::vector<std::string>>&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto fragments() const
+    -> const std::map<std::string, std::vector<std::string>>&;
 
 private:
   std::unique_ptr<internal_search_row> internal_;

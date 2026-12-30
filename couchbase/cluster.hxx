@@ -24,6 +24,7 @@
 #include <couchbase/cluster_options.hxx>
 #include <couchbase/conversational_query.hxx>
 #include <couchbase/diagnostics_options.hxx>
+#include <couchbase/export.hxx>
 #include <couchbase/fork_event.hxx>
 #include <couchbase/ping_options.hxx>
 #include <couchbase/query_index_manager.hxx>
@@ -81,9 +82,9 @@ public:
    * @cng_since{1.4.0}
    * @cng_uncommitted
    */
-  static void connect(const std::string& connection_string,
-                      const cluster_options& options,
-                      cluster_connect_handler&& handler);
+  COUCHBASE_CXX_EXPORT static void connect(const std::string& connection_string,
+                                           const cluster_options& options,
+                                           cluster_connect_handler&& handler);
 
   /**
    * Connect to a Couchbase cluster.
@@ -105,8 +106,8 @@ public:
    * @cng_since{1.4.0}
    * @cng_uncommitted
    */
-  [[nodiscard]] static auto connect(const std::string& connection_string,
-                                    const cluster_options& options)
+  [[nodiscard]] COUCHBASE_CXX_EXPORT static auto connect(const std::string& connection_string,
+                                                         const cluster_options& options)
     -> std::future<std::pair<error, cluster>>;
 
   cluster() = default;
@@ -158,10 +159,10 @@ public:
    * @since 1.0.0
    * @uncommitted
    */
-  void notify_fork(fork_event event);
+  COUCHBASE_CXX_EXPORT void notify_fork(fork_event event);
 
-  void close(std::function<void()>&& handler);
-  [[nodiscard]] auto close() -> std::future<void>;
+  COUCHBASE_CXX_EXPORT void close(std::function<void()>&& handler);
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto close() -> std::future<void>;
 
   /**
    * Replaces the current authenticator used by this cluster.
@@ -176,7 +177,7 @@ public:
    * @since 1.3.0
    * @committed
    */
-  auto set_authenticator(const password_authenticator& authenticator) -> error;
+  COUCHBASE_CXX_EXPORT auto set_authenticator(const password_authenticator& authenticator) -> error;
 
   /**
    * Replaces the current authenticator used by this cluster.
@@ -193,7 +194,8 @@ public:
    * @since 1.3.0
    * @committed
    */
-  auto set_authenticator(const certificate_authenticator& authenticator) -> error;
+  COUCHBASE_CXX_EXPORT auto set_authenticator(const certificate_authenticator& authenticator)
+    -> error;
 
   /**
    * Replaces the current authenticator used by this cluster.
@@ -208,7 +210,7 @@ public:
    * @since 1.3.0
    * @uncommitted
    */
-  auto set_authenticator(const jwt_authenticator& authenticator) -> error;
+  COUCHBASE_CXX_EXPORT auto set_authenticator(const jwt_authenticator& authenticator) -> error;
 
   /**
    * Opens a {@link bucket} with the given name.
@@ -219,7 +221,7 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto bucket(std::string_view bucket_name) const -> bucket;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto bucket(std::string_view bucket_name) const -> bucket;
 
   /**
    * Performs a query against the query (N1QL) services.
@@ -234,7 +236,9 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void query(std::string statement, const query_options& options, query_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void query(std::string statement,
+                                  const query_options& options,
+                                  query_handler&& handler) const;
 
   /**
    * Performs a query against the query (N1QL) services.
@@ -246,7 +250,8 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto query(std::string statement, const query_options& options) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto query(std::string statement,
+                                                const query_options& options) const
     -> std::future<std::pair<error, query_result>>;
 
   /**
@@ -271,9 +276,9 @@ public:
    * @since 1.4.0
    * @volatile
    */
-  void query_stream(std::string statement,
-                    const query_options& options,
-                    query_stream_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void query_stream(std::string statement,
+                                         const query_options& options,
+                                         query_stream_handler&& handler) const;
 
   /**
    * Performs a streaming query against the query (N1QL) services.
@@ -300,7 +305,8 @@ public:
    * @since 1.4.0
    * @volatile
    */
-  [[nodiscard]] auto query_stream(std::string statement, const query_options& options = {}) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto query_stream(std::string statement,
+                                                       const query_options& options = {}) const
     -> std::future<std::pair<error, query_stream_result>>;
 
   /**
@@ -321,10 +327,10 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void search(std::string index_name,
-              search_request request,
-              const search_options& options,
-              search_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void search(std::string index_name,
+                                   search_request request,
+                                   const search_options& options,
+                                   search_handler&& handler) const;
 
   /**
    * Performs a request against the full text search services.
@@ -344,9 +350,9 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto search(std::string index_name,
-                            search_request request,
-                            const search_options& options = {}) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto search(std::string index_name,
+                                                 search_request request,
+                                                 const search_options& options = {}) const
     -> std::future<std::pair<error, search_result>>;
 
   /**
@@ -364,9 +370,9 @@ public:
    * @since 1.0.0
    * @committed
    */
-  void analytics_query(std::string statement,
-                       const analytics_options& options,
-                       analytics_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void analytics_query(std::string statement,
+                                            const analytics_options& options,
+                                            analytics_handler&& handler) const;
 
   /**
    * Performs a query against the analytics services.
@@ -380,9 +386,9 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto analytics_query(std::string statement,
-                                     const analytics_options& options = {}) const
-    -> std::future<std::pair<error, analytics_result>>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto analytics_query(
+    std::string statement,
+    const analytics_options& options = {}) const -> std::future<std::pair<error, analytics_result>>;
 
   /**
    * Performs a streaming query against the analytics services.
@@ -403,9 +409,9 @@ public:
    * @since 1.4.0
    * @volatile
    */
-  void analytics_query_stream(std::string statement,
-                              const analytics_options& options,
-                              analytics_stream_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void analytics_query_stream(std::string statement,
+                                                   const analytics_options& options,
+                                                   analytics_stream_handler&& handler) const;
 
   /**
    * Performs a streaming query against the analytics services.
@@ -419,8 +425,9 @@ public:
    * @since 1.4.0
    * @volatile
    */
-  [[nodiscard]] auto analytics_query_stream(std::string statement,
-                                            const analytics_options& options = {}) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto analytics_query_stream(
+    std::string statement,
+    const analytics_options& options = {}) const
     -> std::future<std::pair<error, analytics_stream_result>>;
 
   /**
@@ -440,7 +447,7 @@ public:
    * @cng_since{1.4.0}
    * @cng_uncommitted
    */
-  void ping(const ping_options& options, ping_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void ping(const ping_options& options, ping_handler&& handler) const;
 
   /**
    * Performs application-level ping requests against services in the Couchbase cluster.
@@ -459,7 +466,7 @@ public:
    * @cng_since{1.4.0}
    * @cng_uncommitted
    */
-  [[nodiscard]] auto ping(const ping_options& options = {}) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto ping(const ping_options& options = {}) const
     -> std::future<std::pair<error, ping_result>>;
 
   /**
@@ -484,7 +491,8 @@ public:
    * @cng_since{1.4.0}
    * @cng_uncommitted
    */
-  void diagnostics(const diagnostics_options& options, diagnostics_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void diagnostics(const diagnostics_options& options,
+                                        diagnostics_handler&& handler) const;
 
   /**
    * Assembles a diagnostics report on the current state of the cluster from the SDK's point of
@@ -508,7 +516,7 @@ public:
    * @cng_since{1.4.0}
    * @cng_uncommitted
    */
-  [[nodiscard]] auto diagnostics(const diagnostics_options& options = {}) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto diagnostics(const diagnostics_options& options = {}) const
     -> std::future<std::pair<error, diagnostics_result>>;
 
   /**
@@ -529,9 +537,9 @@ public:
    * @since 1.4.0
    * @committed
    */
-  void wait_until_ready(std::chrono::milliseconds timeout,
-                        const wait_until_ready_options& options,
-                        wait_until_ready_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void wait_until_ready(std::chrono::milliseconds timeout,
+                                             const wait_until_ready_options& options,
+                                             wait_until_ready_handler&& handler) const;
 
   /**
    * Waits until the desired state of the cluster is reached, actively pinging its services until
@@ -551,9 +559,9 @@ public:
    * @since 1.4.0
    * @committed
    */
-  [[nodiscard]] auto wait_until_ready(std::chrono::milliseconds timeout,
-                                      const wait_until_ready_options& options = {}) const
-    -> std::future<error>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto wait_until_ready(
+    std::chrono::milliseconds timeout,
+    const wait_until_ready_options& options = {}) const -> std::future<error>;
 
   /**
    * Provides access to the N1QL index management services.
@@ -563,7 +571,7 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto query_indexes() const -> query_index_manager;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto query_indexes() const -> query_index_manager;
 
   /**
    * Provides access ot the Analytics index management services.
@@ -573,7 +581,7 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto analytics_indexes() const -> analytics_index_manager;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto analytics_indexes() const -> analytics_index_manager;
 
   /**
    * Provides access to the bucket management services.
@@ -583,7 +591,7 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto buckets() const -> bucket_manager;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto buckets() const -> bucket_manager;
 
   /**
    * Provides access to search index management services
@@ -593,7 +601,7 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto search_indexes() const -> search_index_manager;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto search_indexes() const -> search_index_manager;
 
   /**
    * Provides access to conversational queries: natural language queries and chats over the Query
@@ -607,7 +615,8 @@ public:
    * @since 1.6.0
    * @committed
    */
-  [[nodiscard]] auto conversational_query() const -> couchbase::conversational_query;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto conversational_query() const
+    -> couchbase::conversational_query;
 
   /**
    * Provides access to transaction services.
@@ -619,12 +628,13 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto transactions() const -> std::shared_ptr<couchbase::transactions::transactions>;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto transactions() const
+    -> std::shared_ptr<couchbase::transactions::transactions>;
 
 private:
 #ifndef COUCHBASE_CXX_CLIENT_DOXYGEN
   friend class cluster_impl;
-  explicit cluster(std::shared_ptr<cluster_impl> impl);
+  COUCHBASE_CXX_EXPORT explicit cluster(std::shared_ptr<cluster_impl> impl);
 #endif
 
   std::shared_ptr<cluster_impl> impl_{};

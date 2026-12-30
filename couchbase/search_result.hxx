@@ -18,6 +18,7 @@
 #pragma once
 
 #include <couchbase/date_range_facet_result.hxx>
+#include <couchbase/export.hxx>
 #include <couchbase/numeric_range_facet_result.hxx>
 #include <couchbase/search_meta_data.hxx>
 #include <couchbase/search_row.hxx>
@@ -44,19 +45,19 @@ class internal_search_result;
 class search_result
 {
 public:
-  search_result();
+  COUCHBASE_CXX_EXPORT search_result();
   /**
    * @since 1.0.0
    * @volatile
    */
-  explicit search_result(internal_search_result internal);
-  ~search_result();
+  COUCHBASE_CXX_EXPORT explicit search_result(internal_search_result internal);
+  COUCHBASE_CXX_EXPORT ~search_result();
 
   search_result(const search_result&) = delete;
   search_result& operator=(const search_result&) = delete;
 
-  search_result(search_result&&) noexcept;
-  search_result& operator=(search_result&&) noexcept;
+  COUCHBASE_CXX_EXPORT search_result(search_result&&) noexcept;
+  COUCHBASE_CXX_EXPORT search_result& operator=(search_result&&) noexcept;
 
   /**
    * Returns the {@link search_meta_data} giving access to the additional metadata associated with
@@ -67,11 +68,11 @@ public:
    * @since 1.0.0
    * @committed
    */
-  [[nodiscard]] auto meta_data() const -> const search_meta_data&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto meta_data() const -> const search_meta_data&;
 
-  [[nodiscard]] auto rows() const -> const std::vector<search_row>&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto rows() const -> const std::vector<search_row>&;
 
-  [[nodiscard]] auto facets() const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto facets() const
     -> const std::map<std::string, std::shared_ptr<search_facet_result>>&;
 
 private:

@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
 #include <couchbase/search_facet_result.hxx>
 #include <couchbase/search_term_range.hxx>
 
@@ -34,21 +35,21 @@ class internal_term_facet_result;
  * @since 1.0.0
  * @committed
  */
-class term_facet_result : public search_facet_result
+class COUCHBASE_CXX_EXPORT_TYPE term_facet_result : public search_facet_result
 {
 public:
   /**
    * @since 1.0.0
    * @internal
    */
-  explicit term_facet_result(internal_term_facet_result internal);
+  COUCHBASE_CXX_EXPORT explicit term_facet_result(internal_term_facet_result internal);
 
-  [[nodiscard]] auto name() const -> const std::string& override;
-  [[nodiscard]] auto field() const -> const std::string& override;
-  [[nodiscard]] auto total() const -> std::uint64_t override;
-  [[nodiscard]] auto missing() const -> std::uint64_t override;
-  [[nodiscard]] auto other() const -> std::uint64_t override;
-  [[nodiscard]] auto terms() const -> const std::vector<search_term_range>&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto name() const -> const std::string& override;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto field() const -> const std::string& override;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto total() const -> std::uint64_t override;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto missing() const -> std::uint64_t override;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto other() const -> std::uint64_t override;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto terms() const -> const std::vector<search_term_range>&;
 
 private:
   std::unique_ptr<internal_term_facet_result> internal_;

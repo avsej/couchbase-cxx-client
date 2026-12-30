@@ -26,6 +26,7 @@
 #include <couchbase/conversational_result.hxx>
 #include <couchbase/conversational_stream_result.hxx>
 #include <couchbase/error.hxx>
+#include <couchbase/export.hxx>
 
 #include <future>
 #include <memory>
@@ -63,7 +64,8 @@ public:
    * @since 1.6.0
    * @internal
    */
-  explicit conversational_query(std::shared_ptr<core::impl::conversational_query_impl> impl);
+  COUCHBASE_CXX_EXPORT explicit conversational_query(
+    std::shared_ptr<core::impl::conversational_query_impl> impl);
 
   /**
    * Runs a one-shot, read-only conversational query and buffers the rows.
@@ -75,54 +77,55 @@ public:
    * @since 1.6.0
    * @committed
    */
-  void query(std::string prompt,
-             std::vector<conversational_keyspace> keyspaces,
-             const conversational_query_options& options,
-             conversational_handler&& handler) const;
-
-  /**
-   * Runs a one-shot, read-only conversational query and buffers the rows.
-   *
-   * @param prompt the question, sent verbatim
-   * @param keyspaces the keyspaces the model may query; an empty list or a keyspace with an empty
-   *   name or backtick fails with errc::common::invalid_argument
-   *
-   * @since 1.6.0
-   * @committed
-   */
-  [[nodiscard]] auto query(std::string prompt,
-                           std::vector<conversational_keyspace> keyspaces,
-                           const conversational_query_options& options = {}) const
-    -> std::future<std::pair<error, conversational_result>>;
-
-  /**
-   * Runs a one-shot, read-only conversational query and streams the rows.
-   *
-   * @param prompt the question, sent verbatim
-   * @param keyspaces the keyspaces the model may query; an empty list or a keyspace with an empty
-   *   name or backtick fails with errc::common::invalid_argument
-   *
-   * @since 1.6.0
-   * @committed
-   */
-  void query_stream(std::string prompt,
-                    std::vector<conversational_keyspace> keyspaces,
-                    const conversational_query_options& options,
-                    conversational_stream_handler&& handler) const;
-
-  /**
-   * Runs a one-shot, read-only conversational query and streams the rows.
-   *
-   * @param prompt the question, sent verbatim
-   * @param keyspaces the keyspaces the model may query; an empty list or a keyspace with an empty
-   *   name or backtick fails with errc::common::invalid_argument
-   *
-   * @since 1.6.0
-   * @committed
-   */
-  [[nodiscard]] auto query_stream(std::string prompt,
+  COUCHBASE_CXX_EXPORT void query(std::string prompt,
                                   std::vector<conversational_keyspace> keyspaces,
-                                  const conversational_query_options& options = {}) const
+                                  const conversational_query_options& options,
+                                  conversational_handler&& handler) const;
+
+  /**
+   * Runs a one-shot, read-only conversational query and buffers the rows.
+   *
+   * @param prompt the question, sent verbatim
+   * @param keyspaces the keyspaces the model may query; an empty list or a keyspace with an empty
+   *   name or backtick fails with errc::common::invalid_argument
+   *
+   * @since 1.6.0
+   * @committed
+   */
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto query(std::string prompt,
+                                                std::vector<conversational_keyspace> keyspaces,
+                                                const conversational_query_options& options = {})
+    const -> std::future<std::pair<error, conversational_result>>;
+
+  /**
+   * Runs a one-shot, read-only conversational query and streams the rows.
+   *
+   * @param prompt the question, sent verbatim
+   * @param keyspaces the keyspaces the model may query; an empty list or a keyspace with an empty
+   *   name or backtick fails with errc::common::invalid_argument
+   *
+   * @since 1.6.0
+   * @committed
+   */
+  COUCHBASE_CXX_EXPORT void query_stream(std::string prompt,
+                                         std::vector<conversational_keyspace> keyspaces,
+                                         const conversational_query_options& options,
+                                         conversational_stream_handler&& handler) const;
+
+  /**
+   * Runs a one-shot, read-only conversational query and streams the rows.
+   *
+   * @param prompt the question, sent verbatim
+   * @param keyspaces the keyspaces the model may query; an empty list or a keyspace with an empty
+   *   name or backtick fails with errc::common::invalid_argument
+   *
+   * @since 1.6.0
+   * @committed
+   */
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto query_stream(
+    std::string prompt,
+    std::vector<conversational_keyspace> keyspaces,
+    const conversational_query_options& options = {}) const
     -> std::future<std::pair<error, conversational_stream_result>>;
 
   /**
@@ -135,9 +138,9 @@ public:
    * @since 1.6.0
    * @committed
    */
-  void begin_chat(std::vector<conversational_keyspace> keyspaces,
-                  const conversational_begin_chat_options& options,
-                  conversational_query_chat_handler&& handler) const;
+  COUCHBASE_CXX_EXPORT void begin_chat(std::vector<conversational_keyspace> keyspaces,
+                                       const conversational_begin_chat_options& options,
+                                       conversational_query_chat_handler&& handler) const;
 
   /**
    * Begins a chat over the keyspaces. The model and credential in the options are checked before
@@ -149,8 +152,9 @@ public:
    * @since 1.6.0
    * @committed
    */
-  [[nodiscard]] auto begin_chat(std::vector<conversational_keyspace> keyspaces,
-                                const conversational_begin_chat_options& options = {}) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto begin_chat(
+    std::vector<conversational_keyspace> keyspaces,
+    const conversational_begin_chat_options& options = {}) const
     -> std::future<std::pair<error, conversational_query_chat>>;
 
   /**
@@ -160,8 +164,9 @@ public:
    * @since 1.6.0
    * @committed
    */
-  [[nodiscard]] auto attach_chat(const conversational_query_chat_handle& handle,
-                                 const conversational_attach_chat_options& options = {}) const
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto attach_chat(
+    const conversational_query_chat_handle& handle,
+    const conversational_attach_chat_options& options = {}) const
     -> std::pair<error, conversational_query_chat>;
 
 private:

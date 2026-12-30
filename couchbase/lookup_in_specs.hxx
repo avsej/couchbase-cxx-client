@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include <couchbase/export.hxx>
 #include <couchbase/subdoc/fwd/command.hxx>
 #include <couchbase/subdoc/fwd/command_bundle.hxx>
 
@@ -137,10 +138,11 @@ public:
    * @since 1.0.0
    * @internal
    */
-  [[nodiscard]] auto specs() const -> const std::vector<core::impl::subdoc::command>&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto specs() const
+    -> const std::vector<core::impl::subdoc::command>&;
 
 private:
-  [[nodiscard]] auto bundle() -> core::impl::subdoc::command_bundle&;
+  [[nodiscard]] COUCHBASE_CXX_EXPORT auto bundle() -> core::impl::subdoc::command_bundle&;
 
   std::shared_ptr<core::impl::subdoc::command_bundle> specs_{};
 };
