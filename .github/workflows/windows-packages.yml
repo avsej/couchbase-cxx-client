@@ -1,0 +1,126 @@
+name: windows-packages
+permissions: {}
+
+on:
+  push:
+    branches:
+      - main
+      - release-*
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+'
+      - '[0-9]+.[0-9]+.[0-9]+-*'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+jobs:
+  build:
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            arch: x64
+          - os: windows-11-arm
+            arch: arm64
+    runs-on: ${{ matrix.os }}
+    env:
+      WIX_VERSION: "4.0.6"
+      CPM_SOURCE_CACHE: ${{ github.workspace }}\.cpm-cache
+      BUILD_NUMBER: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          fetch-depth: 0
+          persist-credentials: false
+
+      # BoringSSL x64 assembly requires NASM; ARM64 builds in portable C mode (OPENSSL_NO_ASM=ON).
+      # windows-2022 ships CMake 3.31.x, which predates CPACK_WIX_CAB_PER_COMPONENT (CMake 4.2+);
+      # upgrade CMake so each MSI component gets its own <2 GiB cabinet.
+      - name: Install NASM and CMake >= 4.2 (x64)
+        if: ${{ matrix.arch == 'x64' }}
+        timeout-minutes: 15
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          choco install --no-progress nasm
+          choco upgrade --no-progress cmake.install --installargs 'ADD_CMAKE_TO_PATH=System'
+          Add-Content -Path $env:GITHUB_PATH -Value 'C:\Program Files\CMake\bin'
+          & 'C:\Program Files\CMake\bin\cmake.exe' --version
+
+      - name: Setup sccache
+        uses: hendrikmuhs/ccache-action@d13549f86cd58e3d99fb3f66158fef93990948af # v1.2.28
+        with:
+          key: windows-packages-${{ matrix.arch }}
+          variant: sccache
+          max-size: 2G
+
+      - name: Self-test Windows packaging scripts
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -ExecutionPolicy Bypass -File bin/build-windows-packages.ps1 -SelfTest
+          pwsh -NoProfile -ExecutionPolicy Bypass -File bin/test-windows-packages.ps1 -SelfTest
+
+      - name: Build Windows ZIP and WiX MSI packages
+        timeout-minutes: 150
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -ExecutionPolicy Bypass -File bin/build-windows-packages.ps1 `
+            -Arch ${{ matrix.arch }} `
+            -BuildRoot build `
+            -InstallWix `
+            -WixVersion ${{ env.WIX_VERSION }}
+
+      - name: Verify ZIP archives and silent MSI install/uninstall
+        timeout-minutes: 20
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -ExecutionPolicy Bypass -File bin/test-windows-packages.ps1 `
+            -ArtifactsDir build/release/packaging/windows `
+            -Arch ${{ matrix.arch }} `
+            -TestMsi `
+            -RequireFitPerformer
+
+      - name: Upload Windows package artifacts
+        timeout-minutes: 15
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-packages-${{ matrix.arch }}
+          path: |
+            build/release/packaging/windows/*.zip
+            build/release/packaging/windows/*.msi
+            build/release/packaging/windows/*.sha256.txt
+          if-no-files-found: error
+
+  publish_release:
+    if: ${{ github.ref_type == 'tag' }}
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Download Windows artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: windows-packages-*
+          merge-multiple: true
+          path: ./release-assets
+
+      - name: Upload Windows artifacts to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ls -lh ./release-assets
+          if ! gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release create "${GITHUB_REF_NAME}" --draft --title "${GITHUB_REF_NAME}" --notes "Automated release assets for ${GITHUB_REF_NAME}."
+          fi
+          gh release upload "${GITHUB_REF_NAME}" ./release-assets/* --clobber
