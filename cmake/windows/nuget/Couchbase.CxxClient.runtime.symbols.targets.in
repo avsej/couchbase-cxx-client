@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup Condition="'$(Platform)' == '@MSBUILD_PLATFORM@'">
+    <CouchbaseCxxUseDebugRuntime Condition="'$(CouchbaseCxxUseDebugRuntime)' == '' And '$(UseDebugLibraries)' == 'true'">true</CouchbaseCxxUseDebugRuntime>
+    <CouchbaseCxxUseDebugRuntime Condition="'$(CouchbaseCxxUseDebugRuntime)' == '' And '$(UseDebugLibraries)' == '' And '$(Configuration)' == 'Debug'">true</CouchbaseCxxUseDebugRuntime>
+    <CouchbaseCxxUseDebugRuntime Condition="'$(CouchbaseCxxUseDebugRuntime)' == ''">false</CouchbaseCxxUseDebugRuntime>
+
+    <_CouchbaseCxxSymbolsSubdir_@MSBUILD_PLATFORM@ Condition="'$(CouchbaseCxxUseDebugRuntime)' == 'true'">debug</_CouchbaseCxxSymbolsSubdir_@MSBUILD_PLATFORM@>
+    <_CouchbaseCxxSymbolsSubdir_@MSBUILD_PLATFORM@ Condition="'$(CouchbaseCxxUseDebugRuntime)' != 'true'">release</_CouchbaseCxxSymbolsSubdir_@MSBUILD_PLATFORM@>
+    <_CouchbaseCxxSymbolsPostfix_@MSBUILD_PLATFORM@ Condition="'$(CouchbaseCxxUseDebugRuntime)' == 'true'">d</_CouchbaseCxxSymbolsPostfix_@MSBUILD_PLATFORM@>
+    <_CouchbaseCxxSymbolsPostfix_@MSBUILD_PLATFORM@ Condition="'$(CouchbaseCxxUseDebugRuntime)' != 'true'"></_CouchbaseCxxSymbolsPostfix_@MSBUILD_PLATFORM@>
+
+    <_CouchbaseCxxPdbFile_@MSBUILD_PLATFORM@>$(MSBuildThisFileDirectory)..\..\runtimes\@NUGET_RID@\native\$(_CouchbaseCxxSymbolsSubdir_@MSBUILD_PLATFORM@)\couchbase_cxx_client$(_CouchbaseCxxSymbolsPostfix_@MSBUILD_PLATFORM@).pdb</_CouchbaseCxxPdbFile_@MSBUILD_PLATFORM@>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(Platform)' == '@MSBUILD_PLATFORM@' And '$(ConfigurationType)' != 'StaticLibrary'">
+    <CouchbaseCxxSymbolFile_@MSBUILD_PLATFORM@ Include="$(_CouchbaseCxxPdbFile_@MSBUILD_PLATFORM@)" />
+  </ItemGroup>
+
+  <Target
+    Name="CouchbaseCxxCopySymbolFiles_@MSBUILD_PLATFORM@"
+    AfterTargets="BuildLink"
+    BeforeTargets="FinalizeBuildStatus"
+    Condition="'$(Platform)' == '@MSBUILD_PLATFORM@' And '$(CouchbaseCxxCopySymbolFiles)' != 'false' And '$(ConfigurationType)' != 'StaticLibrary' And '@(CouchbaseCxxSymbolFile_@MSBUILD_PLATFORM@)' != ''">
+    <Copy
+      SourceFiles="@(CouchbaseCxxSymbolFile_@MSBUILD_PLATFORM@)"
+      DestinationFolder="$(OutDir)"
+      SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target
+    Name="CouchbaseCxxCleanSymbolFiles_@MSBUILD_PLATFORM@"
+    AfterTargets="Clean"
+    Condition="'$(Platform)' == '@MSBUILD_PLATFORM@' And '$(ConfigurationType)' != 'StaticLibrary' And '@(CouchbaseCxxSymbolFile_@MSBUILD_PLATFORM@)' != ''">
+    <PropertyGroup>
+      <_CouchbaseCxxCleanSymbolsOutDir_@MSBUILD_PLATFORM@>$([MSBuild]::EnsureTrailingSlash('$(OutDir)'))</_CouchbaseCxxCleanSymbolsOutDir_@MSBUILD_PLATFORM@>
+    </PropertyGroup>
+    <Delete Files="@(CouchbaseCxxSymbolFile_@MSBUILD_PLATFORM@->'$(_CouchbaseCxxCleanSymbolsOutDir_@MSBUILD_PLATFORM@)%(Filename)%(Extension)')" />
+  </Target>
+</Project>

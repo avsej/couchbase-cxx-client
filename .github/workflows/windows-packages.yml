@@ -99,18 +99,96 @@ jobs:
             build/release/packaging/windows/*.sha256.txt
           if-no-files-found: error
 
+  nuget:
+    needs: build
+    runs-on: windows-2022
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Download x64 and arm64 Windows artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: windows-packages-*
+          merge-multiple: true
+          path: ./windows-artifacts
+
+      - name: Self-test Windows NuGet scripts
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -ExecutionPolicy Bypass -File bin/pack-windows-nuget.ps1 -SelfTest
+          pwsh -NoProfile -ExecutionPolicy Bypass -File bin/test-windows-nuget.ps1 -SelfTest
+
+      - name: Pack DLL-only Native NuGet packages (x64 + arm64)
+        timeout-minutes: 10
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -ExecutionPolicy Bypass -File bin/pack-windows-nuget.ps1 `
+            -ArtifactsDir ./windows-artifacts `
+            -OutputDir ./nuget-packages
+
+      - name: Verify Native NuGet packages via MSBuild .vcxproj (x64)
+        timeout-minutes: 15
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -ExecutionPolicy Bypass -File bin/test-windows-nuget.ps1 `
+            -NuGetDir ./nuget-packages `
+            -Arch x64
+
+      - name: Upload Native NuGet artifacts
+        timeout-minutes: 10
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-nuget-packages
+          path: |
+            nuget-packages/*.nupkg
+            nuget-packages/*.nuget.sha256.txt
+          if-no-files-found: error
+
+  verify_nuget_arm64:
+    needs: nuget
+    runs-on: windows-11-arm
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Download Native NuGet packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-nuget-packages
+          path: ./nuget-packages
+
+      - name: Verify Native NuGet packages via MSBuild .vcxproj (arm64)
+        timeout-minutes: 15
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -ExecutionPolicy Bypass -File bin/test-windows-nuget.ps1 `
+            -NuGetDir ./nuget-packages `
+            -Arch arm64
+
   publish_release:
     if: ${{ github.ref_type == 'tag' }}
-    needs: build
+    needs: [build, nuget, verify_nuget_arm64]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: write
     steps:
-      - name: Download Windows artifacts
+      - name: Download Windows and NuGet artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: windows-packages-*
+          pattern: windows-*
           merge-multiple: true
           path: ./release-assets
 
@@ -124,3 +202,17 @@ jobs:
             gh release create "${GITHUB_REF_NAME}" --draft --title "${GITHUB_REF_NAME}" --notes "Automated release assets for ${GITHUB_REF_NAME}."
           fi
           gh release upload "${GITHUB_REF_NAME}" ./release-assets/* --clobber
+
+      - name: Push Native NuGet packages to NuGet.org (when NUGET_API_KEY is configured)
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${NUGET_API_KEY}" ]; then
+            echo "NUGET_API_KEY secret is not configured; skipping NuGet.org push."
+            exit 0
+          fi
+          dotnet nuget push "./release-assets/*.nupkg" \
+            --api-key "${NUGET_API_KEY}" \
+            --source "https://api.nuget.org/v3/index.json" \
+            --skip-duplicate

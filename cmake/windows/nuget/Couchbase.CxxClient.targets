@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <CouchbaseCxxClientTargetsImported>true</CouchbaseCxxClientTargetsImported>
+    <!-- Visual Studio 2022's Microsoft.NuGet.targets runs the managed ResolveNuGetPackageAssets
+         task on PackageReference .vcxproj projects unless ResolveNuGetPackages=false, failing
+         with GiveErrorForMissingFramework on pure native C++ projects. Evaluated here (after
+         the project's Configuration PropertyGroup) so C++/CLI projects with CLRSupport retain
+         managed NuGet resolution. -->
+    <ResolveNuGetPackages Condition="'$(_CouchbaseUserSetResolveNuGetPackages)' != 'true' And '$(MSBuildProjectExtension)' == '.vcxproj' And ('$(CLRSupport)' == '' Or '$(CLRSupport)' == 'false')">false</ResolveNuGetPackages>
+  </PropertyGroup>
+
+  <Target Name="_CouchbaseCxxValidatePlatformAndRuntime" BeforeTargets="ClCompile;Link">
+    <Error
+      Condition="'$(Platform)' != 'x64' And '$(Platform)' != 'ARM64'"
+      Text="Couchbase.CxxClient supports Windows x64 and ARM64 platforms only (current Platform='$(Platform)')." />
+
+    <Error
+      Condition="'$(Platform)' == 'x64' And '$(CouchbaseCxxRuntimeWinX64Imported)' != 'true'"
+      Text="Couchbase.CxxClient requires the Couchbase.CxxClient.runtime.win-x64 package when building for Platform='x64'." />
+
+    <Error
+      Condition="'$(Platform)' == 'ARM64' And '$(CouchbaseCxxRuntimeWinArm64Imported)' != 'true'"
+      Text="Couchbase.CxxClient requires the Couchbase.CxxClient.runtime.win-arm64 package when building for Platform='ARM64'." />
+
+    <Error
+      Condition="'%(ClCompile.RuntimeLibrary)' == 'MultiThreaded' Or '%(ClCompile.RuntimeLibrary)' == 'MultiThreadedDebug'"
+      Text="Couchbase.CxxClient prebuilt DLLs require the dynamic MSVC runtime (/MD MultiThreadedDLL or /MDd MultiThreadedDebugDLL). Static CRT (/MT or /MTd) is not supported." />
+
+    <Error
+      Condition="'%(ClCompile.RuntimeLibrary)' == 'MultiThreadedDebugDLL' And '$(CouchbaseCxxUseDebugRuntime)' != 'true'"
+      Text="Couchbase.CxxClient CRT mismatch: project compiles with /MDd (MultiThreadedDebugDLL) but CouchbaseCxxUseDebugRuntime='$(CouchbaseCxxUseDebugRuntime)'. Set UseDebugLibraries=true or CouchbaseCxxUseDebugRuntime=true." />
+
+    <Error
+      Condition="'%(ClCompile.RuntimeLibrary)' == 'MultiThreadedDLL' And '$(CouchbaseCxxUseDebugRuntime)' == 'true'"
+      Text="Couchbase.CxxClient CRT mismatch: project compiles with /MD (MultiThreadedDLL) but CouchbaseCxxUseDebugRuntime='true'. Set UseDebugLibraries=false or CouchbaseCxxUseDebugRuntime=false." />
+  </Target>
+</Project>

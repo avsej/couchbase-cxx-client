@@ -305,6 +305,33 @@ cmake --build build-vs --config RelWithDebInfo --target packaging_windows_zip
 cmake --build build-vs --config RelWithDebInfo --target packaging_windows_msi
 ```
 
+### Native NuGet packages (DLL-only, Visual Studio `.vcxproj`)
+
+Precompiled DLL-only Native NuGet packages (excluding bundled static `.lib`
+archives and CLI executables to stay well below NuGet.org's 250 MiB limit) can
+be generated directly from the Windows CPack ZIP archives:
+
+- `Couchbase.CxxClient.<ver>.nupkg` — Public headers (`couchbase/`, `tao/`),
+  licenses, and MSBuild `.props`/`.targets` (`build/native/` and
+  `buildTransitive/native/`), depending on the packaged runtime architectures.
+- `Couchbase.CxxClient.runtime.win-<arch>.<ver>.nupkg` — Release (`/MD`) and
+  Debug (`/MDd`) DLLs and DLL import libraries with automatic import-lib
+  linking and post-link DLL copy to `$(OutDir)`.
+- `Couchbase.CxxClient.runtime.win-<arch>.symbols.<ver>.nupkg` — Optional
+  standalone Windows CodeView `.pdb` symbols copied alongside the DLL in
+  `$(OutDir)` (packaged as a regular `.nupkg` because NuGet.org's `.snupkg`
+  server rejects native Windows PDBs).
+
+```powershell
+pwsh -NoProfile -File bin/pack-windows-nuget.ps1 `
+  -ArtifactsDir build-release/packaging/windows `
+  -OutputDir build-release/packaging/nuget
+
+pwsh -NoProfile -File bin/test-windows-nuget.ps1 `
+  -NuGetDir build-release/packaging/nuget `
+  -Arch x64
+```
+
 ---
 
 ## Reproducibility

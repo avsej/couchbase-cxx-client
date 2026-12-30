@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup Condition="'$(Platform)' == '@MSBUILD_PLATFORM@'">
+    <@IMPORTED_PROP@>true</@IMPORTED_PROP@>
+    <CouchbaseCxxUseDebugRuntime Condition="'$(CouchbaseCxxUseDebugRuntime)' == '' And '$(UseDebugLibraries)' == 'true'">true</CouchbaseCxxUseDebugRuntime>
+    <CouchbaseCxxUseDebugRuntime Condition="'$(CouchbaseCxxUseDebugRuntime)' == '' And '$(UseDebugLibraries)' == '' And '$(Configuration)' == 'Debug'">true</CouchbaseCxxUseDebugRuntime>
+    <CouchbaseCxxUseDebugRuntime Condition="'$(CouchbaseCxxUseDebugRuntime)' == ''">false</CouchbaseCxxUseDebugRuntime>
+
+    <_CouchbaseCxxNativeSubdir_@MSBUILD_PLATFORM@ Condition="'$(CouchbaseCxxUseDebugRuntime)' == 'true'">debug</_CouchbaseCxxNativeSubdir_@MSBUILD_PLATFORM@>
+    <_CouchbaseCxxNativeSubdir_@MSBUILD_PLATFORM@ Condition="'$(CouchbaseCxxUseDebugRuntime)' != 'true'">release</_CouchbaseCxxNativeSubdir_@MSBUILD_PLATFORM@>
+    <_CouchbaseCxxLibPostfix_@MSBUILD_PLATFORM@ Condition="'$(CouchbaseCxxUseDebugRuntime)' == 'true'">d</_CouchbaseCxxLibPostfix_@MSBUILD_PLATFORM@>
+    <_CouchbaseCxxLibPostfix_@MSBUILD_PLATFORM@ Condition="'$(CouchbaseCxxUseDebugRuntime)' != 'true'"></_CouchbaseCxxLibPostfix_@MSBUILD_PLATFORM@>
+
+    <_CouchbaseCxxRuntimeDir_@MSBUILD_PLATFORM@>$(MSBuildThisFileDirectory)..\..\runtimes\@NUGET_RID@\native\$(_CouchbaseCxxNativeSubdir_@MSBUILD_PLATFORM@)\</_CouchbaseCxxRuntimeDir_@MSBUILD_PLATFORM@>
+    <_CouchbaseCxxImportLib_@MSBUILD_PLATFORM@>$(_CouchbaseCxxRuntimeDir_@MSBUILD_PLATFORM@)couchbase_cxx_client$(_CouchbaseCxxLibPostfix_@MSBUILD_PLATFORM@).lib</_CouchbaseCxxImportLib_@MSBUILD_PLATFORM@>
+    <_CouchbaseCxxDllFile_@MSBUILD_PLATFORM@>$(_CouchbaseCxxRuntimeDir_@MSBUILD_PLATFORM@)couchbase_cxx_client$(_CouchbaseCxxLibPostfix_@MSBUILD_PLATFORM@).dll</_CouchbaseCxxDllFile_@MSBUILD_PLATFORM@>
+  </PropertyGroup>
+
+  <ItemDefinitionGroup Condition="'$(Platform)' == '@MSBUILD_PLATFORM@' And '$(ConfigurationType)' != 'StaticLibrary'">
+    <Link>
+      <AdditionalDependencies>$(_CouchbaseCxxImportLib_@MSBUILD_PLATFORM@);%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+
+  <ItemGroup Condition="'$(Platform)' == '@MSBUILD_PLATFORM@' And '$(ConfigurationType)' != 'StaticLibrary'">
+    <CouchbaseCxxRuntimeFile_@MSBUILD_PLATFORM@ Include="$(_CouchbaseCxxDllFile_@MSBUILD_PLATFORM@)" />
+  </ItemGroup>
+
+  <Target
+    Name="CouchbaseCxxCopyRuntimeFiles_@MSBUILD_PLATFORM@"
+    AfterTargets="BuildLink"
+    BeforeTargets="FinalizeBuildStatus"
+    Condition="'$(Platform)' == '@MSBUILD_PLATFORM@' And '$(CouchbaseCxxCopyRuntimeFiles)' != 'false' And '$(ConfigurationType)' != 'StaticLibrary' And '@(CouchbaseCxxRuntimeFile_@MSBUILD_PLATFORM@)' != ''">
+    <Copy
+      SourceFiles="@(CouchbaseCxxRuntimeFile_@MSBUILD_PLATFORM@)"
+      DestinationFolder="$(OutDir)"
+      SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target
+    Name="CouchbaseCxxCleanRuntimeFiles_@MSBUILD_PLATFORM@"
+    AfterTargets="Clean"
+    Condition="'$(Platform)' == '@MSBUILD_PLATFORM@' And '$(ConfigurationType)' != 'StaticLibrary' And '@(CouchbaseCxxRuntimeFile_@MSBUILD_PLATFORM@)' != ''">
+    <PropertyGroup>
+      <_CouchbaseCxxCleanOutDir_@MSBUILD_PLATFORM@>$([MSBuild]::EnsureTrailingSlash('$(OutDir)'))</_CouchbaseCxxCleanOutDir_@MSBUILD_PLATFORM@>
+    </PropertyGroup>
+    <Delete Files="@(CouchbaseCxxRuntimeFile_@MSBUILD_PLATFORM@->'$(_CouchbaseCxxCleanOutDir_@MSBUILD_PLATFORM@)%(Filename)%(Extension)')" />
+  </Target>
+</Project>
