@@ -1,12 +1,51 @@
 @PACKAGE_INIT@
 
-include("${CMAKE_CURRENT_LIST_DIR}/@PROJECT_NAME@-targets.cmake")
+if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/@PROJECT_NAME@-targets.cmake")
+  include("${CMAKE_CURRENT_LIST_DIR}/@PROJECT_NAME@-targets.cmake")
+endif()
+
+if(WIN32 AND NOT MINGW)
+  set(_couchbase_shared_dbg_dll "${PACKAGE_PREFIX_DIR}/@CMAKE_INSTALL_BINDIR@/couchbase_cxx_clientd.dll")
+  set(_couchbase_shared_dbg_lib "${PACKAGE_PREFIX_DIR}/@CMAKE_INSTALL_LIBDIR@/couchbase_cxx_clientd.lib")
+  if(EXISTS "${_couchbase_shared_dbg_dll}" AND EXISTS "${_couchbase_shared_dbg_lib}")
+    if(NOT TARGET couchbase_cxx_client::couchbase_cxx_client)
+      add_library(couchbase_cxx_client::couchbase_cxx_client SHARED IMPORTED)
+      set_target_properties(
+        couchbase_cxx_client::couchbase_cxx_client
+        PROPERTIES INTERFACE_INCLUDE_DIRECTORIES "${PACKAGE_PREFIX_DIR}/@CMAKE_INSTALL_INCLUDEDIR@")
+    endif()
+    set_property(TARGET couchbase_cxx_client::couchbase_cxx_client APPEND PROPERTY IMPORTED_CONFIGURATIONS DEBUG)
+    set_target_properties(
+      couchbase_cxx_client::couchbase_cxx_client
+      PROPERTIES
+        IMPORTED_LOCATION_DEBUG "${_couchbase_shared_dbg_dll}"
+        IMPORTED_IMPLIB_DEBUG "${_couchbase_shared_dbg_lib}")
+  elseif(TARGET couchbase_cxx_client::couchbase_cxx_client)
+    # Prevent CMake from silently falling back to the Release (/MD) DLL in a Debug (/MDd)
+    # consumer, which would corrupt MSVC STL heap/iterator ABI across the DLL boundary.
+    get_property(_couchbase_consumer_multi GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+    string(TOUPPER "${CMAKE_BUILD_TYPE}" _couchbase_consumer_bt_upper)
+    if(NOT _couchbase_consumer_multi AND _couchbase_consumer_bt_upper STREQUAL "DEBUG")
+      message(
+        FATAL_ERROR
+          "Couchbase C++ SDK Debug (/MDd) runtime libraries (couchbase_cxx_clientd.dll/.lib) are not "
+          "installed in '${PACKAGE_PREFIX_DIR}'. Install the DebugRuntime component or build in "
+          "Release/RelWithDebInfo.")
+    endif()
+    set_property(TARGET couchbase_cxx_client::couchbase_cxx_client APPEND PROPERTY IMPORTED_CONFIGURATIONS DEBUG)
+    set_target_properties(
+      couchbase_cxx_client::couchbase_cxx_client
+      PROPERTIES
+        IMPORTED_LOCATION_DEBUG "${_couchbase_shared_dbg_dll}"
+        IMPORTED_IMPLIB_DEBUG "${_couchbase_shared_dbg_lib}")
+  endif()
+endif()
 
 if(TARGET couchbase_cxx_client::couchbase_cxx_client)
   set_target_properties(
     couchbase_cxx_client::couchbase_cxx_client
     PROPERTIES
-      MAP_IMPORTED_CONFIG_RELEASE "RelWithDebInfo;Release"
-      MAP_IMPORTED_CONFIG_MINSIZEREL "RelWithDebInfo;Release"
-      MAP_IMPORTED_CONFIG_RELWITHDEBINFO "RelWithDebInfo;Release")
+      MAP_IMPORTED_CONFIG_RELEASE "Release;RelWithDebInfo;MinSizeRel"
+      MAP_IMPORTED_CONFIG_MINSIZEREL "MinSizeRel;Release;RelWithDebInfo"
+      MAP_IMPORTED_CONFIG_RELWITHDEBINFO "RelWithDebInfo;Release;MinSizeRel")
 endif()

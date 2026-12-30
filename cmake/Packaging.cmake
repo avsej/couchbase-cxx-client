@@ -1,8 +1,50 @@
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 
-install(DIRECTORY ${PROJECT_SOURCE_DIR}/couchbase DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
-install(FILES LICENSE.txt DESTINATION ${CMAKE_INSTALL_DOCDIR})
+get_property(_couchbase_is_multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+set(_couchbase_win_single_debug FALSE)
+string(TOUPPER "${CMAKE_BUILD_TYPE}" _couchbase_build_type_upper)
+if(MSVC AND NOT _couchbase_is_multi_config AND _couchbase_build_type_upper STREQUAL "DEBUG")
+  set(_couchbase_win_single_debug TRUE)
+endif()
+
+# On MSVC package builds, headers, licenses, tools, and CMake metadata belong to the
+# Release/RelWithDebInfo configuration so a dual-config install never overwrites Release tools
+# (cbc.exe, fit_performer.exe) with Debug CRT executables or duplicates metadata across build trees.
+set(_couchbase_win_rel_configs)
+set(_couchbase_install_rel_metadata TRUE)
+if(MSVC AND COUCHBASE_CXX_CLIENT_PACKAGE_BUILD)
+  set(_couchbase_win_rel_configs CONFIGURATIONS Release RelWithDebInfo MinSizeRel)
+  if(_couchbase_win_single_debug)
+    set(_couchbase_install_rel_metadata FALSE)
+  endif()
+endif()
+
+if(WIN32)
+  set(COUCHBASE_CXX_CLIENT_PC_PREFIX "\${pcfiledir}/../..")
+else()
+  set(COUCHBASE_CXX_CLIENT_PC_PREFIX "${CMAKE_INSTALL_PREFIX}")
+endif()
+
+if(_couchbase_install_rel_metadata)
+  install(
+    DIRECTORY ${PROJECT_SOURCE_DIR}/couchbase
+    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+    ${_couchbase_win_rel_configs}
+    COMPONENT Development)
+  install(
+    FILES LICENSE.txt
+    DESTINATION ${CMAKE_INSTALL_DOCDIR}
+    ${_couchbase_win_rel_configs}
+    COMPONENT Runtime)
+  if(WIN32 AND TARGET fit_performer)
+    install(
+      FILES LICENSE.txt
+      DESTINATION "${CMAKE_INSTALL_DOCDIR}_fit_performer"
+      ${_couchbase_win_rel_configs}
+      COMPONENT FitPerformer)
+  endif()
+endif()
 
 
 # Notices for everything compiled into the binaries.
@@ -16,10 +58,27 @@ install(FILES LICENSE.txt DESTINATION ${CMAKE_INSTALL_DOCDIR})
 # Installed only when the dependency was actually built from source: a build that links the
 # platform's gRPC ships none of its code and owes nothing.
 function(couchbase_install_third_party_licence name)
+  if(NOT _couchbase_install_rel_metadata)
+    return()
+  endif()
   set(_found FALSE)
   foreach(candidate IN LISTS ARGN)
     if(candidate AND EXISTS "${candidate}")
-      install(FILES "${candidate}" DESTINATION "${CMAKE_INSTALL_DOCDIR}/third_party/${name}")
+      install(
+        FILES "${candidate}"
+        DESTINATION "${CMAKE_INSTALL_DOCDIR}/third_party/${name}"
+        ${_couchbase_win_rel_configs}
+        COMPONENT Runtime)
+      # Windows ships fit_performer in its own standalone ZIP archive and as an optional MSI
+      # feature, so give it its own doc subtree (disjoint paths prevent WiX component collisions,
+      # and WIN32-gating avoids disturbing Linux RPM/DEB/APK file lists).
+      if(WIN32 AND TARGET fit_performer AND NOT name STREQUAL "cli11")
+        install(
+          FILES "${candidate}"
+          DESTINATION "${CMAKE_INSTALL_DOCDIR}_fit_performer/third_party/${name}"
+          ${_couchbase_win_rel_configs}
+          COMPONENT FitPerformer)
+      endif()
       set(_found TRUE)
     endif()
   endforeach()
@@ -72,6 +131,13 @@ couchbase_install_third_party_licence(hdr_histogram "${hdr_histogram_SOURCE_DIR}
 couchbase_install_third_party_licence(snappy "${snappy_SOURCE_DIR}/COPYING")
 couchbase_install_third_party_licence(llhttp "${llhttp_SOURCE_DIR}/LICENSE-MIT")
 couchbase_install_third_party_licence(json "${json_SOURCE_DIR}/LICENSE")
+if(WIN32 AND TARGET fit_performer AND _couchbase_install_rel_metadata AND EXISTS "${json_SOURCE_DIR}/external/PEGTL/LICENSE")
+  install(
+    FILES "${json_SOURCE_DIR}/external/PEGTL/LICENSE"
+    DESTINATION "${CMAKE_INSTALL_DOCDIR}_fit_performer/third_party/pegtl"
+    ${_couchbase_win_rel_configs}
+    COMPONENT FitPerformer)
+endif()
 couchbase_install_third_party_licence(gsl "${gsl_SOURCE_DIR}/LICENSE")
 # Only fetched when the tools are built, and only cbc contains it.
 if(COUCHBASE_CXX_CLIENT_BUILD_TOOLS)
@@ -90,21 +156,43 @@ write_basic_package_version_file(
   couchbase_cxx_client-config-version.cmake
   VERSION ${couchbase_cxx_client_VERSION}
   COMPATIBILITY SameMinorVersion)
-install(FILES ${PROJECT_BINARY_DIR}/couchbase_cxx_client-config-version.cmake
-        DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/couchbase_cxx_client
-        COMPONENT Development)
+if(_couchbase_install_rel_metadata)
+  install(
+    FILES ${PROJECT_BINARY_DIR}/couchbase_cxx_client-config-version.cmake
+    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/couchbase_cxx_client
+    ${_couchbase_win_rel_configs}
+    COMPONENT Development)
+endif()
 
-if(COUCHBASE_CXX_CLIENT_BUILD_TOOLS)
-  install(TARGETS cbc RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT Runtime)
+if(COUCHBASE_CXX_CLIENT_BUILD_TOOLS AND _couchbase_install_rel_metadata)
+  install(
+    TARGETS cbc
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    ${_couchbase_win_rel_configs}
+    COMPONENT Runtime)
   if(MSVC)
-    install(FILES $<TARGET_PDB_FILE:cbc> DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT DebugSymbols OPTIONAL)
+    install(
+      FILES $<TARGET_PDB_FILE:cbc>
+      DESTINATION ${CMAKE_INSTALL_BINDIR}
+      ${_couchbase_win_rel_configs}
+      COMPONENT DebugSymbols
+      OPTIONAL)
   endif()
   # fit_performer is packaged separately (couchbase-cxx-client-fit-performer) so nothing
   # depends on it automatically; it is built against the static SDK in package builds.
   if(TARGET fit_performer)
-    install(TARGETS fit_performer RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT FitPerformer)
+    install(
+      TARGETS fit_performer
+      RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+      ${_couchbase_win_rel_configs}
+      COMPONENT FitPerformer)
     if(MSVC)
-      install(FILES $<TARGET_PDB_FILE:fit_performer> DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT FitPerformer OPTIONAL)
+      install(
+        FILES $<TARGET_PDB_FILE:fit_performer>
+        DESTINATION ${CMAKE_INSTALL_BINDIR}
+        ${_couchbase_win_rel_configs}
+        COMPONENT FitPerformer
+        OPTIONAL)
     endif()
   endif()
 endif()
@@ -221,7 +309,7 @@ if(COUCHBASE_CXX_CLIENT_BUILD_STATIC)
   # some of these via #pragma comment(lib), while bundled static consumers and MinGW need them
   # published explicitly.
   if(WIN32)
-    foreach(_win_lib bcrypt ws2_32 crypt32 iphlpapi)
+    foreach(_win_lib bcrypt ws2_32 crypt32 iphlpapi advapi32 mswsock dbghelp)
       if(NOT ${_win_lib} IN_LIST _static_libs)
         list(APPEND _static_libs ${_win_lib})
         string(APPEND _static_pc " -l${_win_lib}")
@@ -317,27 +405,52 @@ if(COUCHBASE_CXX_CLIENT_BUILD_STATIC)
     couchbase_cxx_client_static-config-version.cmake
     VERSION ${couchbase_cxx_client_VERSION}
     COMPATIBILITY SameMinorVersion)
-  install(FILES ${PROJECT_BINARY_DIR}/couchbase_cxx_client_static-config-version.cmake
-          DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/couchbase_cxx_client_static
-          COMPONENT StaticLibrary)
-
   configure_package_config_file(
     ${PROJECT_SOURCE_DIR}/cmake/couchbase_cxx_client_static-config.cmake.in
     ${PROJECT_BINARY_DIR}/couchbase_cxx_client_static-config.cmake
     INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/couchbase_cxx_client_static)
-  install(FILES ${PROJECT_BINARY_DIR}/couchbase_cxx_client_static-config.cmake
-          DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/couchbase_cxx_client_static
-          COMPONENT StaticLibrary)
-
   configure_file(${PROJECT_SOURCE_DIR}/cmake/couchbase_cxx_client_static.pc.in
                  ${PROJECT_BINARY_DIR}/packaging/couchbase_cxx_client_static.pc @ONLY)
-  install(FILES ${PROJECT_BINARY_DIR}/packaging/couchbase_cxx_client_static.pc
-          DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig
-          COMPONENT StaticLibrary)
 
-  install(FILES $<TARGET_FILE:couchbase_cxx_client_static>
-          DESTINATION ${CMAKE_INSTALL_LIBDIR}
-          COMPONENT StaticLibrary)
+  if(_couchbase_install_rel_metadata)
+    install(
+      FILES ${PROJECT_BINARY_DIR}/couchbase_cxx_client_static-config-version.cmake
+      DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/couchbase_cxx_client_static
+      ${_couchbase_win_rel_configs}
+      COMPONENT StaticLibrary)
+    install(
+      FILES ${PROJECT_BINARY_DIR}/couchbase_cxx_client_static-config.cmake
+      DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/couchbase_cxx_client_static
+      ${_couchbase_win_rel_configs}
+      COMPONENT StaticLibrary)
+    install(
+      FILES ${PROJECT_BINARY_DIR}/packaging/couchbase_cxx_client_static.pc
+      DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig
+      ${_couchbase_win_rel_configs}
+      COMPONENT StaticLibrary)
+  endif()
+
+  if(MSVC)
+    if(NOT _couchbase_win_single_debug)
+      install(
+        FILES $<TARGET_FILE:couchbase_cxx_client_static>
+        DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        CONFIGURATIONS Release RelWithDebInfo MinSizeRel
+        COMPONENT StaticLibrary)
+    endif()
+    if(_couchbase_is_multi_config OR _couchbase_win_single_debug)
+      install(
+        FILES $<TARGET_FILE:couchbase_cxx_client_static>
+        DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        CONFIGURATIONS Debug
+        COMPONENT DebugStaticLibrary)
+    endif()
+  else()
+    install(
+      FILES $<TARGET_FILE:couchbase_cxx_client_static>
+      DESTINATION ${CMAKE_INSTALL_LIBDIR}
+      COMPONENT StaticLibrary)
+  endif()
 
   # This archive carries every vendored dependency, so unstripped, its debug info is most of what the
   # development package ships. Most distributions strip static archives themselves -- EL through
@@ -361,40 +474,87 @@ if(COUCHBASE_CXX_CLIENT_BUILD_STATIC)
   endif()
 endif()
 
-if(COUCHBASE_CXX_CLIENT_BUILD_SHARED)
+if(TARGET couchbase_cxx_client)
   configure_file(${PROJECT_SOURCE_DIR}/cmake/couchbase_cxx_client.pc.in
                  ${PROJECT_BINARY_DIR}/packaging/couchbase_cxx_client.pc @ONLY)
-  install(FILES ${PROJECT_BINARY_DIR}/packaging/couchbase_cxx_client.pc
-          DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig
-          COMPONENT Development)
   configure_package_config_file(
     ${PROJECT_SOURCE_DIR}/cmake/couchbase_cxx_client-config.cmake.in
     ${PROJECT_BINARY_DIR}/couchbase_cxx_client-config.cmake
     INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/couchbase_cxx_client)
-  install(FILES ${PROJECT_BINARY_DIR}/couchbase_cxx_client-config.cmake
-          DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/couchbase_cxx_client
-          COMPONENT Development)
 
-  install(
-    TARGETS couchbase_cxx_client
-    EXPORT couchbase_cxx_client-targets
-    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT Runtime
-    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT Runtime
-    ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT Development)
-
-  if(MSVC)
-    install(FILES $<TARGET_PDB_FILE:couchbase_cxx_client>
-            DESTINATION ${CMAKE_INSTALL_BINDIR}
-            COMPONENT DebugSymbols
-            OPTIONAL)
+  if(_couchbase_install_rel_metadata)
+    install(
+      FILES ${PROJECT_BINARY_DIR}/packaging/couchbase_cxx_client.pc
+      DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig
+      ${_couchbase_win_rel_configs}
+      COMPONENT Development)
+    install(
+      FILES ${PROJECT_BINARY_DIR}/couchbase_cxx_client-config.cmake
+      DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/couchbase_cxx_client
+      ${_couchbase_win_rel_configs}
+      COMPONENT Development)
   endif()
 
-  install(
-    EXPORT couchbase_cxx_client-targets
-    NAMESPACE couchbase_cxx_client::
-    FILE couchbase_cxx_client-targets.cmake
-    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/couchbase_cxx_client
-    COMPONENT Development)
+  if(MSVC)
+    if(NOT _couchbase_win_single_debug)
+      install(
+        TARGETS couchbase_cxx_client
+        EXPORT couchbase_cxx_client-targets
+        CONFIGURATIONS Release RelWithDebInfo MinSizeRel
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT Runtime
+        LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT Runtime
+        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT Development)
+      install(
+        EXPORT couchbase_cxx_client-targets
+        NAMESPACE couchbase_cxx_client::
+        FILE couchbase_cxx_client-targets.cmake
+        CONFIGURATIONS Release RelWithDebInfo MinSizeRel
+        DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/couchbase_cxx_client
+        COMPONENT Development)
+    endif()
+    if(_couchbase_is_multi_config OR _couchbase_win_single_debug)
+      # Debug DLL and import library live in the optional DebugRuntime component; the installed
+      # couchbase_cxx_client-config.cmake detects them dynamically so deselecting DebugRuntime in
+      # the MSI does not leave a dangling target reference.
+      install(
+        TARGETS couchbase_cxx_client
+        CONFIGURATIONS Debug
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT DebugRuntime
+        LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT DebugRuntime
+        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT DebugRuntime)
+    endif()
+
+    if(NOT _couchbase_win_single_debug)
+      install(
+        FILES $<TARGET_PDB_FILE:couchbase_cxx_client>
+        DESTINATION ${CMAKE_INSTALL_BINDIR}
+        CONFIGURATIONS Release RelWithDebInfo MinSizeRel
+        COMPONENT DebugSymbols
+        OPTIONAL)
+    endif()
+    if(_couchbase_is_multi_config OR _couchbase_win_single_debug)
+      install(
+        FILES $<TARGET_PDB_FILE:couchbase_cxx_client>
+        DESTINATION ${CMAKE_INSTALL_BINDIR}
+        CONFIGURATIONS Debug
+        COMPONENT DebugSymbols
+        OPTIONAL)
+    endif()
+  else()
+    install(
+      TARGETS couchbase_cxx_client
+      EXPORT couchbase_cxx_client-targets
+      RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT Runtime
+      LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT Runtime
+      ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT Development)
+
+    install(
+      EXPORT couchbase_cxx_client-targets
+      NAMESPACE couchbase_cxx_client::
+      FILE couchbase_cxx_client-targets.cmake
+      DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/couchbase_cxx_client
+      COMPONENT Development)
+  endif()
 endif()
 
 set(COUCHBASE_CXX_CLIENT_TARBALL_NAME "couchbase-cxx-client-${COUCHBASE_CXX_CLIENT_SEMVER}")
@@ -878,4 +1038,13 @@ if(COUCHBASE_CXX_CLIENT_APK_TARGETS)
     DEPENDS ${COUCHBASE_CXX_CLIENT_TARBALL_ALPINE} ${cxxcbc_apkbuild_checksum})
 
   add_custom_target(packaging_apk DEPENDS ${cxxcbc_apkbuild_timestamp})
+endif()
+
+option(COUCHBASE_CXX_CLIENT_WINDOWS_TARGETS
+       "Enable targets for building Windows ZIP archives and WiX MSI installers" FALSE)
+if(COUCHBASE_CXX_CLIENT_WINDOWS_TARGETS)
+  if(NOT WIN32)
+    message(FATAL_ERROR "COUCHBASE_CXX_CLIENT_WINDOWS_TARGETS=ON is only supported on Windows.")
+  endif()
+  include(${CMAKE_CURRENT_LIST_DIR}/WindowsPackaging.cmake)
 endif()

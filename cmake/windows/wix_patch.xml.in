@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CPackWiXPatch>
+  <CPackWiXFragment Id="CM_C_Runtime">
+    <ComponentRef Id="CouchbaseRuntimeEnv" />
+  </CPackWiXFragment>
+@COUCHBASE_WIX_STATIC_REGISTRY_FRAGMENT@
+</CPackWiXPatch>

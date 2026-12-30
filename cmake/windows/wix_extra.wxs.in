@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Fragment>
+    <Component Id="CouchbaseRuntimeEnv" Directory="INSTALL_ROOT" Guid="@COUCHBASE_WIX_ENV_GUID@">
+      <RegistryValue
+        Root="HKLM"
+        Key="Software\Couchbase\couchbase-cxx-client\@COUCHBASE_CXX_CLIENT_WINDOWS_ARCH@"
+        Name="InstallRoot"
+        Type="string"
+        Value="[INSTALL_ROOT]"
+        KeyPath="yes" />
+      <Environment
+        Id="CouchbasePathEnv"
+        Name="PATH"
+        Value="[INSTALL_ROOT]bin"
+        Permanent="no"
+        Part="last"
+        Action="set"
+        System="yes" />
+      <Environment
+        Id="CouchbaseRootEnv"
+        Name="COUCHBASE_CXX_ROOT"
+        Value="[INSTALL_ROOT]"
+        Permanent="no"
+        Action="set"
+        System="yes" />
+    </Component>
+  </Fragment>
+
+  <Fragment>
+    <Component Id="CouchbaseStaticCMakeRegistry" Directory="INSTALL_ROOT" Guid="@COUCHBASE_WIX_STATIC_REG_GUID@">
+      <RegistryValue
+        Root="HKLM"
+        Key="Software\Kitware\CMake\Packages\couchbase_cxx_client_static"
+        Name="@CPACK_PACKAGE_NAME@"
+        Type="string"
+        Value="[INSTALL_ROOT]"
+        KeyPath="yes" />
+    </Component>
+  </Fragment>
+</Wix>

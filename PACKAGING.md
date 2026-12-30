@@ -17,6 +17,7 @@ history and no `SOURCE_DATE_EPOCH` set.)
 | RPM | `COUCHBASE_CXX_CLIENT_RPM_TARGETS=ON` | `packaging_rpm` (and `packaging_srpm`) | `mock` |
 | DEB | `COUCHBASE_CXX_CLIENT_DEB_TARGETS=ON` | `packaging_deb` | `sbuild` + `mmdebstrap` |
 | APK (Alpine) | `COUCHBASE_CXX_CLIENT_APK_TARGETS=ON` | `packaging_apk` | `abuild` |
+| Windows ZIP / MSI | `COUCHBASE_CXX_CLIENT_WINDOWS_TARGETS=ON` | `packaging_windows_zip`, `packaging_windows_msi` | `cpack`, WiX v4/v5 (`wix`) |
 
 Every packaging build first regenerates the reproducible source tarball, so a
 release from a git checkout and from an unpacked tarball produce identical
@@ -52,6 +53,15 @@ Per-format tools:
   `kali-archive-keyring`). No root/sudo required — builds run in rootless
   `unshare` mode.
 - **APK:** `abuild` (from `alpine-sdk`).
+- **Windows ZIP / MSI:** Visual Studio `v143`+ MSVC toolchain and CMake ≥ 4.2
+  (for `CPACK_WIX_VERSION=4` and `CPACK_WIX_CAB_PER_COMPONENT`, which keeps
+  each MSI cabinet below the 2 GiB Windows Cabinet limit). `packaging_windows_msi`
+  additionally requires the WiX Toolset v4/v5 .NET CLI and UI extension:
+
+  ```powershell
+  dotnet tool install --global wix
+  wix extension add --global WixToolset.UI.wixext
+  ```
 
 ---
 
@@ -210,6 +220,90 @@ cmake --build build --target packaging_apk
 Requires `abuild` (from `alpine-sdk`). Unlike dpkg/rpm, `abuild` does not derive
 `SOURCE_DATE_EPOCH` from package metadata, so the build passes the frozen epoch
 explicitly to keep `.apk` mtimes reproducible.
+
+---
+
+## Windows packages (ZIP archives & WiX MSI)
+
+Windows packaging produces relocatable dual-configuration (`RelWithDebInfo`
+`/MD` + `Debug` `/MDd`) archives and a per-machine WiX v4/v5 `.msi` installer
+under `build/packaging/windows/`:
+
+- `couchbase-cxx-client-<version>-windows-<arch>.zip` — Runtime DLLs, import
+  libraries, bundled static libraries, headers (`couchbase/` and `tao/`), CMake
+  configs, `cbc.exe`, and third-party license notices.
+- `couchbase-cxx-client-<version>-windows-<arch>-pdb.zip` — Standalone PDB
+  debug symbol files (`/DEBUG:FULL /PDBALTPATH:%_PDB%`).
+- `couchbase-cxx-client-<version>-windows-<arch>-fit-performer.zip` — Optional
+  `fit_performer.exe` and its license notices (produced when
+  `COUCHBASE_CXX_CLIENT_BUILD_FIT_PERFORMER=ON`).
+- `couchbase-cxx-client-<version>-windows-<arch>.msi` — WiX v4/v5 installer
+  with six selectable features (`Runtime`, `Development`, `StaticLibrary`,
+  `DebugRuntime`, `DebugSymbols`, and optional `FitPerformer` disabled by
+  default), registering `couchbase_cxx_client` and `couchbase_cxx_client_static`
+  in the Windows CMake Package Registry, adding `bin\` to system `PATH`, and
+  setting `COUCHBASE_CXX_ROOT`.
+
+### Dual single-config Ninja builds (recommended with `sccache`)
+
+```powershell
+# 1. Build Debug (/MDd) libraries
+cmake -S . -B build-debug -G Ninja `
+  -DCMAKE_BUILD_TYPE=Debug `
+  -DCOUCHBASE_CXX_CLIENT_INSTALL=ON `
+  -DCOUCHBASE_CXX_CLIENT_PACKAGE_BUILD=ON `
+  -DCOUCHBASE_CXX_CLIENT_STATIC_BORINGSSL=ON `
+  -DCOUCHBASE_CXX_CLIENT_BUILD_SHARED=ON `
+  -DCOUCHBASE_CXX_CLIENT_BUILD_STATIC=ON `
+  -DCOUCHBASE_CXX_CLIENT_BUILD_OPENTELEMETRY=ON `
+  -DCOUCHBASE_CXX_CLIENT_BUILD_COUCHBASE2=ON `
+  -DCOUCHBASE_CXX_CLIENT_BUILD_TOOLS=OFF `
+  -DCOUCHBASE_CXX_CLIENT_BUILD_TESTS=OFF `
+  -DCOUCHBASE_CXX_CLIENT_BUILD_EXAMPLES=OFF `
+  -DCOUCHBASE_CXX_CLIENT_BUILD_DOCS=OFF
+cmake --build build-debug --target couchbase_cxx_client bundling_target
+
+# 2. Build RelWithDebInfo (/MD) libraries, tools, and packages
+cmake -S . -B build-release -G Ninja `
+  -DCMAKE_BUILD_TYPE=RelWithDebInfo `
+  -DCOUCHBASE_CXX_CLIENT_INSTALL=ON `
+  -DCOUCHBASE_CXX_CLIENT_PACKAGE_BUILD=ON `
+  -DCOUCHBASE_CXX_CLIENT_STATIC_BORINGSSL=ON `
+  -DCOUCHBASE_CXX_CLIENT_BUILD_SHARED=ON `
+  -DCOUCHBASE_CXX_CLIENT_BUILD_STATIC=ON `
+  -DCOUCHBASE_CXX_CLIENT_BUILD_OPENTELEMETRY=ON `
+  -DCOUCHBASE_CXX_CLIENT_BUILD_COUCHBASE2=ON `
+  -DCOUCHBASE_CXX_CLIENT_BUILD_TOOLS=ON `
+  -DCOUCHBASE_CXX_CLIENT_BUILD_FIT_PERFORMER=ON `
+  -DCOUCHBASE_CXX_CLIENT_BUILD_TESTS=OFF `
+  -DCOUCHBASE_CXX_CLIENT_BUILD_DOCS=OFF `
+  -DCOUCHBASE_CXX_CLIENT_WINDOWS_TARGETS=ON `
+  -DCOUCHBASE_CXX_CLIENT_WINDOWS_DEBUG_BUILD_DIR="$PWD/build-debug"
+cmake --build build-release --target packaging_windows_zip
+cmake --build build-release --target packaging_windows_msi
+```
+
+### Multi-config generator (Visual Studio / Ninja Multi-Config)
+
+```powershell
+cmake -S . -B build-vs -G "Visual Studio 17 2022" -A x64 `
+  -DCOUCHBASE_CXX_CLIENT_INSTALL=ON `
+  -DCOUCHBASE_CXX_CLIENT_PACKAGE_BUILD=ON `
+  -DCOUCHBASE_CXX_CLIENT_STATIC_BORINGSSL=ON `
+  -DCOUCHBASE_CXX_CLIENT_BUILD_SHARED=ON `
+  -DCOUCHBASE_CXX_CLIENT_BUILD_STATIC=ON `
+  -DCOUCHBASE_CXX_CLIENT_BUILD_OPENTELEMETRY=ON `
+  -DCOUCHBASE_CXX_CLIENT_BUILD_COUCHBASE2=ON `
+  -DCOUCHBASE_CXX_CLIENT_BUILD_TOOLS=ON `
+  -DCOUCHBASE_CXX_CLIENT_BUILD_FIT_PERFORMER=ON `
+  -DCOUCHBASE_CXX_CLIENT_BUILD_TESTS=OFF `
+  -DCOUCHBASE_CXX_CLIENT_BUILD_DOCS=OFF `
+  -DCOUCHBASE_CXX_CLIENT_WINDOWS_TARGETS=ON
+cmake --build build-vs --config Debug --target couchbase_cxx_client bundling_target
+cmake --build build-vs --config RelWithDebInfo --target couchbase_cxx_client bundling_target cbc fit_performer
+cmake --build build-vs --config RelWithDebInfo --target packaging_windows_zip
+cmake --build build-vs --config RelWithDebInfo --target packaging_windows_msi
+```
 
 ---
 
