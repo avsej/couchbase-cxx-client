@@ -176,6 +176,10 @@ if(COUCHBASE_CXX_CLIENT_PACKAGE_BUILD)
   set_target_properties(
     couchbase_cxx_protostellar PROPERTIES C_VISIBILITY_PRESET hidden CXX_VISIBILITY_PRESET hidden
                                           VISIBILITY_INLINES_HIDDEN ON)
+  if(MSVC)
+    target_compile_options(
+      couchbase_cxx_protostellar PRIVATE $<$<AND:$<COMPILE_LANGUAGE:C,CXX>,$<CONFIG:Debug>>:/O1>)
+  endif()
 endif()
 # The generated stubs MUST be compiled with the same sanitizer flags as everything that includes the
 # generated headers, because protobuf changes the LAYOUT of every message under ThreadSanitizer:

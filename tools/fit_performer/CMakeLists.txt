@@ -129,6 +129,11 @@ if(MSVC)
   set(_msvc_grpc_fix_header "${CMAKE_CURRENT_BINARY_DIR}/msvc_grpc_proto_utils_fix.h")
   file(WRITE "${_msvc_grpc_fix_header}" "#pragma once\n#include <grpcpp/impl/proto_utils.h>\n")
   target_compile_options(fit_performer PRIVATE /W0 /FS "/FI${_msvc_grpc_fix_header}")
+  couchbase_add_windows_version_resource(
+    fit_performer
+    "Couchbase C++ SDK FIT Performer"
+    "fit_performer.exe"
+    VFT_APP)
 else()
   # -w suppresses all warnings on GCC and Clang. -Wno-c++20-extensions is Clang-specific (GCC/other
   # front-ends may not recognise it), so gate it by compiler id to keep the target cross-platform.

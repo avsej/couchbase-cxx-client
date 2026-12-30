@@ -29,6 +29,38 @@ function(set_project_options target_name)
   target_compile_features(${target_name} PRIVATE cxx_std_17)
   if(MSVC)
     target_compile_options(${target_name} PRIVATE /bigobj /FS)
+    if(COUCHBASE_CXX_CLIENT_PACKAGE_BUILD)
+      # Embed CodeView debug info (/Z7) in DLL and executable targets so link.exe emits standalone
+      # full PDBs with build-host paths scrubbed. Omit /Z7 on static-library objects (mirroring
+      # strip --strip-debug on Linux) because lib.exe concatenates un-deduplicated /Z7 type streams
+      # across hundreds of TUs, inflating the static archive past 1 GiB.
+      set(_couchbase_emit_z7 TRUE)
+      if(target_name STREQUAL "couchbase_cxx_client_static_intermediate"
+         OR (target_name STREQUAL "couchbase_cxx_client_objects" AND COUCHBASE_CXX_CLIENT_BUILD_STATIC))
+        set(_couchbase_emit_z7 FALSE)
+      endif()
+      if(_couchbase_emit_z7)
+        target_compile_options(
+          ${target_name}
+          PRIVATE $<$<AND:$<COMPILE_LANGUAGE:C,CXX>,$<CONFIG:Debug,RelWithDebInfo>>:/Z7>
+                  $<$<AND:$<COMPILE_LANGUAGE:C,CXX>,$<CONFIG:Debug>>:/Od>)
+      else()
+        # Size-optimize Debug static-library objects (while keeping /MDd and _ITERATOR_DEBUG_LEVEL=2)
+        # so the bundled Debug static archive stays well under Windows Installer's 2 GiB file limit.
+        target_compile_options(
+          ${target_name} PRIVATE $<$<AND:$<COMPILE_LANGUAGE:C,CXX>,$<CONFIG:Debug>>:/O1>)
+      endif()
+      get_target_property(_target_type ${target_name} TYPE)
+      if(_target_type STREQUAL "SHARED_LIBRARY" OR _target_type STREQUAL "EXECUTABLE")
+        target_link_options(
+          ${target_name}
+          PRIVATE
+          $<$<CONFIG:Debug,RelWithDebInfo>:/DEBUG:FULL>
+          $<$<CONFIG:RelWithDebInfo>:/OPT:REF>
+          $<$<CONFIG:RelWithDebInfo>:/OPT:ICF>
+          $<$<CONFIG:Debug,RelWithDebInfo>:/PDBALTPATH:%_PDB%>)
+      endif()
+    endif()
     target_link_libraries(${target_name} PRIVATE iphlpapi)
   else()
     target_compile_options(${target_name} PRIVATE $<$<COMPILE_LANGUAGE:C,CXX>:-ffunction-sections>
@@ -79,26 +111,36 @@ function(couchbase_get_targets_recursively out_var dir)
 endfunction()
 
 function(couchbase_optimize_third_party_target target_name)
-  if(NOT MSVC AND TARGET ${target_name})
+  if(TARGET ${target_name})
     get_target_property(_target_type ${target_name} TYPE)
     if(_target_type STREQUAL "STATIC_LIBRARY"
        OR _target_type STREQUAL "SHARED_LIBRARY"
        OR _target_type STREQUAL "OBJECT_LIBRARY")
-      # -w: diagnostics in code this project does not maintain cannot be acted on here.
-      target_compile_options(
-        ${target_name} PRIVATE $<$<COMPILE_LANGUAGE:C,CXX>:-ffunction-sections>
-                               $<$<COMPILE_LANGUAGE:C,CXX>:-fdata-sections> $<$<COMPILE_LANGUAGE:C,CXX>:-w>)
-      if(COUCHBASE_CXX_CLIENT_PACKAGE_BUILD)
-        # Lowers the debug level of a build type that has one; never adds debug info to one that has not.
+      if(MSVC)
+        if(COUCHBASE_CXX_CLIENT_PACKAGE_BUILD)
+          # Size-optimize vendored third-party Debug objects (preserving /MDd and
+          # _ITERATOR_DEBUG_LEVEL=2 ABI) so couchbase_cxx_client_staticd.lib stays below
+          # Windows Installer's 2 GiB per-file limit (WIX0263).
+          target_compile_options(
+            ${target_name} PRIVATE $<$<AND:$<COMPILE_LANGUAGE:C,CXX>,$<CONFIG:Debug>>:/O1>)
+        endif()
+      else()
+        # -w: diagnostics in code this project does not maintain cannot be acted on here.
         target_compile_options(
-          ${target_name} PRIVATE $<$<AND:$<COMPILE_LANGUAGE:C,CXX>,$<CONFIG:Debug,RelWithDebInfo>>:-g1>)
+          ${target_name} PRIVATE $<$<COMPILE_LANGUAGE:C,CXX>:-ffunction-sections>
+                                 $<$<COMPILE_LANGUAGE:C,CXX>:-fdata-sections> $<$<COMPILE_LANGUAGE:C,CXX>:-w>)
+        if(COUCHBASE_CXX_CLIENT_PACKAGE_BUILD)
+          # Lowers the debug level of a build type that has one; never adds debug info to one that has not.
+          target_compile_options(
+            ${target_name} PRIVATE $<$<AND:$<COMPILE_LANGUAGE:C,CXX>,$<CONFIG:Debug,RelWithDebInfo>>:-g1>)
+        endif()
       endif()
     endif()
   endif()
 endfunction()
 
 function(couchbase_optimize_third_party_directory dir)
-  if(NOT MSVC AND EXISTS "${dir}")
+  if(EXISTS "${dir}" AND (NOT MSVC OR COUCHBASE_CXX_CLIENT_PACKAGE_BUILD))
     couchbase_get_targets_recursively(_third_party_targets "${dir}")
     foreach(_target IN LISTS _third_party_targets)
       couchbase_optimize_third_party_target(${_target})

@@ -108,11 +108,13 @@ endif()
 
 propagate_public_compile_definitions(cbc spdlog::spdlog asio)
 
-if(COUCHBASE_CXX_CLIENT_STATIC_BORINGSSL AND MSVC)
+if(COUCHBASE_CXX_CLIENT_STATIC_BORINGSSL AND MSVC AND NOT COUCHBASE_CXX_CLIENT_PACKAGE_BUILD)
   # Ignore the `LNK4099: PDB ['crypto.pdb'|'ssl.pdb'] was not found` warnings, as we don't (atm) keep track fo the *.PDB
   # from the BoringSSL build
   set_target_properties(cbc PROPERTIES LINK_FLAGS "/ignore:4099")
 endif()
+
+couchbase_add_windows_version_resource(cbc "Couchbase C++ SDK Command Line Tool" "cbc.exe" VFT_APP)
 
 if(NOT TARGET system_metrics_cxx)
   add_subdirectory(system_metrics)

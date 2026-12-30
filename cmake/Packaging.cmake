@@ -87,23 +87,31 @@ set(COUCHBASE_CXX_CLIENT_PKGCONFIG_VERSION
     CACHE STRING "The version to use in couchbase_cxx_client.pc")
 
 write_basic_package_version_file(
-  couchbase_cxx_client-version.cmake
+  couchbase_cxx_client-config-version.cmake
   VERSION ${couchbase_cxx_client_VERSION}
   COMPATIBILITY SameMinorVersion)
-install(FILES ${PROJECT_BINARY_DIR}/couchbase_cxx_client-version.cmake
-        DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/couchbase_cxx_client)
+install(FILES ${PROJECT_BINARY_DIR}/couchbase_cxx_client-config-version.cmake
+        DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/couchbase_cxx_client
+        COMPONENT Development)
 
 if(COUCHBASE_CXX_CLIENT_BUILD_TOOLS)
-  install(TARGETS cbc RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+  install(TARGETS cbc RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT Runtime)
+  if(MSVC)
+    install(FILES $<TARGET_PDB_FILE:cbc> DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT DebugSymbols OPTIONAL)
+  endif()
   # fit_performer is packaged separately (couchbase-cxx-client-fit-performer) so nothing
-  # depends on it automatically; it is built against the shared SDK for integration testing.
+  # depends on it automatically; it is built against the static SDK in package builds.
   if(TARGET fit_performer)
-    install(TARGETS fit_performer RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+    install(TARGETS fit_performer RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT FitPerformer)
+    if(MSVC)
+      install(FILES $<TARGET_PDB_FILE:fit_performer> DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT FitPerformer OPTIONAL)
+    endif()
   endif()
 endif()
 
 if(COUCHBASE_CXX_CLIENT_BUILD_STATIC)
-  get_target_property(couchbase_cxx_client_static_IMPORTED_LOCATION couchbase_cxx_client_static IMPORTED_LOCATION)
+  set(couchbase_cxx_client_static_ARCHIVE_NAME
+      "${CMAKE_STATIC_LIBRARY_PREFIX}couchbase_cxx_client_static${CMAKE_STATIC_LIBRARY_SUFFIX}")
 
   # What the installed archive still needs from outside itself.
   #
@@ -208,14 +216,17 @@ if(COUCHBASE_CXX_CLIENT_BUILD_STATIC)
     endif()
   endforeach()
 
-  # bcrypt cannot be taken from the graph. core/crypto/cbcrypto.cc calls BCryptOpenAlgorithmProvider
-  # under MSVC, but it is compiled straight into the client from the source list -- the
-  # core/crypto/CMakeLists.txt that links bcrypt.lib is never added by any add_subdirectory, so that
-  # link never happens. Whether bcrypt reaches the graph at all therefore depends on some other
-  # dependency happening to pull it in, which is not something to leave a shipped package resting on.
-  if(WIN32 AND NOT bcrypt IN_LIST _static_libs)
-    list(APPEND _static_libs bcrypt)
-    string(APPEND _static_pc " -lbcrypt")
+  # Windows system libraries referenced by core/crypto (bcrypt), Asio/gRPC (ws2_32, mswsock),
+  # BoringSSL/TLS (crypt32, secur32), and DNS/adapter discovery (iphlpapi). MSVC often satisfies
+  # some of these via #pragma comment(lib), while bundled static consumers and MinGW need them
+  # published explicitly.
+  if(WIN32)
+    foreach(_win_lib bcrypt ws2_32 crypt32 iphlpapi)
+      if(NOT ${_win_lib} IN_LIST _static_libs)
+        list(APPEND _static_libs ${_win_lib})
+        string(APPEND _static_pc " -l${_win_lib}")
+      endif()
+    endforeach()
   endif()
 
   # The three below are not in the graph as link items on every platform -- libc supplies them and
@@ -302,19 +313,31 @@ if(COUCHBASE_CXX_CLIENT_BUILD_STATIC)
   list(JOIN _static_libs ";" couchbase_cxx_client_static_LINK_LIBRARIES)
   string(STRIP "${_static_pc}" couchbase_cxx_client_static_PC_LIBS_PRIVATE)
 
+  write_basic_package_version_file(
+    couchbase_cxx_client_static-config-version.cmake
+    VERSION ${couchbase_cxx_client_VERSION}
+    COMPATIBILITY SameMinorVersion)
+  install(FILES ${PROJECT_BINARY_DIR}/couchbase_cxx_client_static-config-version.cmake
+          DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/couchbase_cxx_client_static
+          COMPONENT StaticLibrary)
+
   configure_package_config_file(
     ${PROJECT_SOURCE_DIR}/cmake/couchbase_cxx_client_static-config.cmake.in
     ${PROJECT_BINARY_DIR}/couchbase_cxx_client_static-config.cmake
     INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/couchbase_cxx_client_static)
   install(FILES ${PROJECT_BINARY_DIR}/couchbase_cxx_client_static-config.cmake
-          DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/couchbase_cxx_client_static)
+          DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/couchbase_cxx_client_static
+          COMPONENT StaticLibrary)
 
   configure_file(${PROJECT_SOURCE_DIR}/cmake/couchbase_cxx_client_static.pc.in
                  ${PROJECT_BINARY_DIR}/packaging/couchbase_cxx_client_static.pc @ONLY)
   install(FILES ${PROJECT_BINARY_DIR}/packaging/couchbase_cxx_client_static.pc
-          DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)
+          DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig
+          COMPONENT StaticLibrary)
 
-  install(FILES ${couchbase_cxx_client_static_IMPORTED_LOCATION} DESTINATION ${CMAKE_INSTALL_LIBDIR})
+  install(FILES $<TARGET_FILE:couchbase_cxx_client_static>
+          DESTINATION ${CMAKE_INSTALL_LIBDIR}
+          COMPONENT StaticLibrary)
 
   # This archive carries every vendored dependency, so unstripped, its debug info is most of what the
   # development package ships. Most distributions strip static archives themselves -- EL through
@@ -323,11 +346,10 @@ if(COUCHBASE_CXX_CLIENT_BUILD_STATIC)
   # Strip it here so what ships does not depend on which of those a distribution still runs. Only for
   # a package build: a local install is where someone debugging into the vendored code wants the
   # symbols, and stripping is a no-op on a distribution that has already done it.
-  if(COUCHBASE_CXX_CLIENT_PACKAGE_BUILD AND CMAKE_STRIP)
-    get_filename_component(_static_archive_name "${couchbase_cxx_client_static_IMPORTED_LOCATION}" NAME)
+  if(COUCHBASE_CXX_CLIENT_PACKAGE_BUILD AND CMAKE_STRIP AND NOT MSVC)
     install(
       CODE "
-      set(_archive \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}/${_static_archive_name}\")
+      set(_archive \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}/${couchbase_cxx_client_static_ARCHIVE_NAME}\")
       if(EXISTS \"\${_archive}\")
         message(STATUS \"Stripping debug info from \${_archive}\")
         execute_process(COMMAND \"${CMAKE_STRIP}\" --strip-debug \"\${_archive}\" RESULT_VARIABLE _strip_result)
@@ -342,24 +364,37 @@ endif()
 if(COUCHBASE_CXX_CLIENT_BUILD_SHARED)
   configure_file(${PROJECT_SOURCE_DIR}/cmake/couchbase_cxx_client.pc.in
                  ${PROJECT_BINARY_DIR}/packaging/couchbase_cxx_client.pc @ONLY)
-  install(FILES ${PROJECT_BINARY_DIR}/packaging/couchbase_cxx_client.pc DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)
+  install(FILES ${PROJECT_BINARY_DIR}/packaging/couchbase_cxx_client.pc
+          DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig
+          COMPONENT Development)
   configure_package_config_file(
     ${PROJECT_SOURCE_DIR}/cmake/couchbase_cxx_client-config.cmake.in
     ${PROJECT_BINARY_DIR}/couchbase_cxx_client-config.cmake
     INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/couchbase_cxx_client)
   install(FILES ${PROJECT_BINARY_DIR}/couchbase_cxx_client-config.cmake
-          DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/couchbase_cxx_client)
+          DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/couchbase_cxx_client
+          COMPONENT Development)
 
   install(
     TARGETS couchbase_cxx_client
     EXPORT couchbase_cxx_client-targets
-    DESTINATION ${CMAKE_INSTALL_LIBDIR})
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT Runtime
+    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT Runtime
+    ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT Development)
+
+  if(MSVC)
+    install(FILES $<TARGET_PDB_FILE:couchbase_cxx_client>
+            DESTINATION ${CMAKE_INSTALL_BINDIR}
+            COMPONENT DebugSymbols
+            OPTIONAL)
+  endif()
 
   install(
     EXPORT couchbase_cxx_client-targets
     NAMESPACE couchbase_cxx_client::
     FILE couchbase_cxx_client-targets.cmake
-    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/couchbase_cxx_client)
+    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/couchbase_cxx_client
+    COMPONENT Development)
 endif()
 
 set(COUCHBASE_CXX_CLIENT_TARBALL_NAME "couchbase-cxx-client-${COUCHBASE_CXX_CLIENT_SEMVER}")

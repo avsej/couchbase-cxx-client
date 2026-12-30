@@ -313,12 +313,28 @@ if(NOT gRPC_FOUND)
     "CMAKE_INSTALL_DATADIR ${COUCHBASE_CXX_CLIENT_VENDORED_INSTALL_JUNK_DIR}/share"
     "CMAKE_INSTALL_DATAROOTDIR ${COUCHBASE_CXX_CLIENT_VENDORED_INSTALL_JUNK_DIR}/share"
     # c-ares builds three command line tools that nothing here uses and that only exist to be
-    # installed into bindir.
+    # installed into bindir. Disable c-ares and bundled zlib install rules so explicit-target
+    # packaging builds (which link zlibstatic rather than zlib.dll) do not fail in cmake --install.
     "CARES_BUILD_TOOLS OFF"
+    "CARES_INSTALL OFF"
+    "SKIP_INSTALL_ALL ON"
     ${_grpc_visibility_options}
     "CMAKE_POSITION_INDEPENDENT_CODE ON")
 
   couchbase_optimize_third_party_directory("${grpc_SOURCE_DIR}")
+
+  # gRPC v1.65.5 sets /we4789 globally on MSVC, causing MSVC 14.44 (VS 2022) to abort
+  # compiling upb and grpc sources that include upb/message/internal/accessors.h under /O2
+  # with a false-positive C4789 in upb_Message_GetArray.
+  if(MSVC)
+    couchbase_get_targets_recursively(_grpc_msvc_targets "${grpc_SOURCE_DIR}")
+    foreach(_grpc_target IN LISTS _grpc_msvc_targets)
+      get_target_property(_target_type ${_grpc_target} TYPE)
+      if(_target_type STREQUAL "STATIC_LIBRARY" OR _target_type STREQUAL "OBJECT_LIBRARY")
+        target_compile_options(${_grpc_target} PRIVATE /wd4789)
+      endif()
+    endforeach()
+  endif()
 
   # Compile all fetched gRPC, Protobuf, Abseil, upb, re2 targets with the project's sanitizer
   # flags so that all translation units agree on struct layouts, member definitions, and TSan

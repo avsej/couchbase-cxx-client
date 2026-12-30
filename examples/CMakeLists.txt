@@ -25,7 +25,7 @@ function(define_example name)
       COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:couchbase_cxx_client::couchbase_cxx_client>
               $<TARGET_FILE_DIR:${name}>)
   endif()
-  if(COUCHBASE_CXX_CLIENT_STATIC_BORINGSSL AND MSVC)
+  if(COUCHBASE_CXX_CLIENT_STATIC_BORINGSSL AND MSVC AND NOT COUCHBASE_CXX_CLIENT_PACKAGE_BUILD)
     # Ignore the `LNK4099: PDB ['crypto.pdb'|'ssl.pdb'] was not found` warnings, as we don't (atm) keep track of the
     # *.PDB from the BoringSSL build
     set_target_properties(${name} PROPERTIES LINK_FLAGS "/ignore:4099")

@@ -122,6 +122,23 @@ option(COUCHBASE_CXX_CLIENT_BUILD_COUCHBASE2
 option(COUCHBASE_CXX_CLIENT_PACKAGE_BUILD
        "Resolve and link the vendored dependencies the way the redistributable packages do" FALSE)
 
+# On MSVC package builds, strip global /Zi, /ZI, and /Z7 so vendored third-party archives and
+# bundled static library objects do not emit compiler PDB references (LNK4099) or multi-GiB
+# un-deduplicated /Z7 type streams. Also strip Debug /RTC1, /Od, and /Ob0 so vendored dependencies
+# and static-library objects can build with /O1 (preserving /MDd and _ITERATOR_DEBUG_LEVEL=2 ABI)
+# to stay well below Windows Installer's 2 GiB per-file limit (WIX0263); DLL and tool targets
+# re-enable /Z7 and Debug /Od via set_project_options().
+if(MSVC AND COUCHBASE_CXX_CLIENT_PACKAGE_BUILD)
+  foreach(_flag_var CMAKE_C_FLAGS_DEBUG CMAKE_CXX_FLAGS_DEBUG CMAKE_C_FLAGS_RELWITHDEBINFO
+                    CMAKE_CXX_FLAGS_RELWITHDEBINFO)
+    if(DEFINED ${_flag_var})
+      string(REGEX REPLACE "(^|[ \t]+)/Z[iI7]([ \t]|$)" "\\1\\2" ${_flag_var} "${${_flag_var}}")
+    endif()
+  endforeach()
+  foreach(_flag_var CMAKE_C_FLAGS_DEBUG CMAKE_CXX_FLAGS_DEBUG)
+    if(DEFINED ${_flag_var})
+      string(REGEX REPLACE "(^|[ \t]+)/(RTC[1scu]+|Od|Ob0)([ \t]|$)" "\\1\\3" ${_flag_var} "${${_flag_var}}")
+    endif()
   endforeach()
 endif()
 
@@ -635,6 +652,16 @@ if(_couchbase_build_shared)
     couchbase_cxx_client
     PROPERTIES VERSION ${couchbase_cxx_client_VERSION}
                SOVERSION ${couchbase_cxx_client_VERSION_MAJOR}.${couchbase_cxx_client_VERSION_MINOR})
+  if(MSVC)
+    set_target_properties(couchbase_cxx_client PROPERTIES DEBUG_POSTFIX "d")
+  endif()
+  if(WIN32)
+    couchbase_add_windows_version_resource(
+      couchbase_cxx_client
+      "Couchbase C++ SDK Shared Library"
+      "couchbase_cxx_client.dll"
+      VFT_DLL)
+  endif()
   # The packaged library exports only the public API. Off this switch the integration tests link
   # the shared library and use the asio it embeds, so it exports everything.
   if(COUCHBASE_CXX_CLIENT_PACKAGE_BUILD AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
@@ -658,7 +685,7 @@ if(_couchbase_build_shared)
     set_target_properties(couchbase_cxx_client PROPERTIES LINK_DEPENDS "${_version_script}")
   endif()
   list(APPEND couchbase_cxx_client_LIBRARIES couchbase_cxx_client)
-  if(NOT WIN32)
+  if(NOT WIN32 OR NOT couchbase_cxx_client_DEFAULT_LIBRARY)
     set(couchbase_cxx_client_DEFAULT_LIBRARY couchbase_cxx_client::couchbase_cxx_client)
   endif()
 endif()

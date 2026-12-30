@@ -146,8 +146,25 @@ function(bundle_static_library tgt_name bundled_tgt_name)
   set_property(GLOBAL PROPERTY ${bundled_tgt_name}_EXTERNAL_LIBS "${external_libs}")
   set_property(GLOBAL PROPERTY ${bundled_tgt_name}_EXTERNAL_OPTS "${external_opts}")
 
-  set(bundled_tgt_full_name
-      ${CMAKE_BINARY_DIR}/${CMAKE_STATIC_LIBRARY_PREFIX}${bundled_tgt_name}${CMAKE_STATIC_LIBRARY_SUFFIX})
+  if(MSVC)
+    if(CMAKE_CONFIGURATION_TYPES)
+      set(bundled_tgt_full_name
+          "${CMAKE_BINARY_DIR}/$<CONFIG>/${CMAKE_STATIC_LIBRARY_PREFIX}${bundled_tgt_name}$<$<CONFIG:Debug>:d>${CMAKE_STATIC_LIBRARY_SUFFIX}"
+      )
+    else()
+      set(_bundle_debug_postfix "")
+      string(TOUPPER "${CMAKE_BUILD_TYPE}" _bundle_build_type_upper)
+      if(_bundle_build_type_upper STREQUAL "DEBUG")
+        set(_bundle_debug_postfix "d")
+      endif()
+      set(bundled_tgt_full_name
+          "${CMAKE_BINARY_DIR}/${CMAKE_STATIC_LIBRARY_PREFIX}${bundled_tgt_name}${_bundle_debug_postfix}${CMAKE_STATIC_LIBRARY_SUFFIX}"
+      )
+    endif()
+  else()
+    set(bundled_tgt_full_name
+        ${CMAKE_BINARY_DIR}/${CMAKE_STATIC_LIBRARY_PREFIX}${bundled_tgt_name}${CMAKE_STATIC_LIBRARY_SUFFIX})
+  endif()
 
   # Selected on the platform before the compiler, because what matters here is which ar is on PATH,
   # not who compiled the objects. Apple's ar comes from cctools and has no MRI mode -- no -M, no
@@ -240,12 +257,17 @@ function(bundle_static_library tgt_name bundled_tgt_name)
       NAMES lib
       HINTS "${LINKER_DIR}" REQUIRED)
 
+    set(_static_libs_rsp_lines "")
     foreach(tgt IN LISTS static_libs)
-      list(APPEND static_libs_full_names $<TARGET_FILE:${tgt}>)
+      list(APPEND _static_libs_rsp_lines "\"$<TARGET_FILE:${tgt}>\"")
     endforeach()
+    list(JOIN _static_libs_rsp_lines "\n" _static_libs_rsp_content)
+    set(_static_libs_rsp "${CMAKE_BINARY_DIR}/${bundled_tgt_name}_$<CONFIG>.rsp")
+    file(GENERATE OUTPUT "${_static_libs_rsp}" CONTENT "${_static_libs_rsp_content}\n")
 
     add_custom_command(
-      COMMAND ${lib_tool} /NOLOGO /OUT:${bundled_tgt_full_name} ${static_libs_full_names}
+      COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:${bundled_tgt_name}>"
+      COMMAND ${lib_tool} /NOLOGO "/OUT:${bundled_tgt_full_name}" "@${_static_libs_rsp}"
       OUTPUT ${bundled_tgt_full_name}
       DEPENDS ${tgt_name} ${static_libs}
       COMMENT "Bundling ${bundled_tgt_name}"
@@ -258,9 +280,22 @@ function(bundle_static_library tgt_name bundled_tgt_name)
   add_dependencies(bundling_target ${tgt_name})
 
   add_library(${bundled_tgt_name} STATIC IMPORTED)
-  set_target_properties(
-    ${bundled_tgt_name}
-    PROPERTIES IMPORTED_LOCATION ${bundled_tgt_full_name} INTERFACE_INCLUDE_DIRECTORIES
-                                                          $<TARGET_PROPERTY:${tgt_name},INTERFACE_INCLUDE_DIRECTORIES>)
+  if(MSVC AND CMAKE_CONFIGURATION_TYPES)
+    set_target_properties(
+      ${bundled_tgt_name}
+      PROPERTIES
+        IMPORTED_LOCATION_DEBUG "${CMAKE_BINARY_DIR}/Debug/${CMAKE_STATIC_LIBRARY_PREFIX}${bundled_tgt_name}d${CMAKE_STATIC_LIBRARY_SUFFIX}"
+        IMPORTED_LOCATION_RELEASE "${CMAKE_BINARY_DIR}/Release/${CMAKE_STATIC_LIBRARY_PREFIX}${bundled_tgt_name}${CMAKE_STATIC_LIBRARY_SUFFIX}"
+        IMPORTED_LOCATION_RELWITHDEBINFO "${CMAKE_BINARY_DIR}/RelWithDebInfo/${CMAKE_STATIC_LIBRARY_PREFIX}${bundled_tgt_name}${CMAKE_STATIC_LIBRARY_SUFFIX}"
+        IMPORTED_LOCATION_MINSIZEREL "${CMAKE_BINARY_DIR}/MinSizeRel/${CMAKE_STATIC_LIBRARY_PREFIX}${bundled_tgt_name}${CMAKE_STATIC_LIBRARY_SUFFIX}"
+        INTERFACE_COMPILE_DEFINITIONS "COUCHBASE_CXX_CLIENT_STATIC"
+        INTERFACE_INCLUDE_DIRECTORIES $<TARGET_PROPERTY:${tgt_name},INTERFACE_INCLUDE_DIRECTORIES>)
+  else()
+    set_target_properties(
+      ${bundled_tgt_name}
+      PROPERTIES IMPORTED_LOCATION ${bundled_tgt_full_name}
+                 INTERFACE_COMPILE_DEFINITIONS "COUCHBASE_CXX_CLIENT_STATIC"
+                 INTERFACE_INCLUDE_DIRECTORIES $<TARGET_PROPERTY:${tgt_name},INTERFACE_INCLUDE_DIRECTORIES>)
+  endif()
   add_dependencies(${bundled_tgt_name} bundling_target)
 endfunction()

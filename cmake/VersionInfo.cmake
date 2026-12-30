@@ -136,3 +136,29 @@ file(
 
 #define COUCHBASE_CXX_CLIENT_DEBUG_BUILD $<STREQUAL:$<UPPER_CASE:$<CONFIG>>,DEBUG>
 ")
+
+# Win32 VERSIONINFO and Windows Installer Package/@Version both require a 16-bit numeric build (0..65535).
+set(COUCHBASE_CXX_CLIENT_WINDOWS_BUILD_NUMBER "${couchbase_cxx_client_BUILD_NUMBER}")
+if(NOT COUCHBASE_CXX_CLIENT_WINDOWS_BUILD_NUMBER MATCHES "^[0-9]+$")
+  set(COUCHBASE_CXX_CLIENT_WINDOWS_BUILD_NUMBER 1)
+elseif(COUCHBASE_CXX_CLIENT_WINDOWS_BUILD_NUMBER GREATER 65535)
+  math(EXPR COUCHBASE_CXX_CLIENT_WINDOWS_BUILD_NUMBER "${COUCHBASE_CXX_CLIENT_WINDOWS_BUILD_NUMBER} % 65536")
+endif()
+
+function(couchbase_add_windows_version_resource target_name description original_filename file_type)
+  if(NOT WIN32)
+    return()
+  endif()
+  set(COUCHBASE_WIN_RC_VERSION_MAJOR "${couchbase_cxx_client_VERSION_MAJOR}")
+  set(COUCHBASE_WIN_RC_VERSION_MINOR "${couchbase_cxx_client_VERSION_MINOR}")
+  set(COUCHBASE_WIN_RC_VERSION_PATCH "${couchbase_cxx_client_VERSION_PATCH}")
+  set(COUCHBASE_WIN_RC_BUILD_NUMBER "${COUCHBASE_CXX_CLIENT_WINDOWS_BUILD_NUMBER}")
+  set(COUCHBASE_WIN_RC_VERSION_STRING "${COUCHBASE_CXX_CLIENT_SEMVER}")
+  set(COUCHBASE_WIN_RC_DESCRIPTION "${description}")
+  set(COUCHBASE_WIN_RC_INTERNAL_NAME "${target_name}")
+  set(COUCHBASE_WIN_RC_ORIGINAL_FILENAME "${original_filename}")
+  set(COUCHBASE_WIN_RC_FILETYPE "${file_type}")
+  set(_rc_file "${PROJECT_BINARY_DIR}/generated/${target_name}_version.rc")
+  configure_file("${PROJECT_SOURCE_DIR}/cmake/windows_version.rc.in" "${_rc_file}" @ONLY)
+  target_sources(${target_name} PRIVATE "${_rc_file}")
+endfunction()
