@@ -1,13 +1,15 @@
 # Packaging guide (for maintainers)
 
-How to build distributable packages of the Couchbase C++ client. All package
-builds are driven by CMake custom targets and produce **byte-for-byte
-reproducible** artifacts. A single `SOURCE_DATE_EPOCH` — the release tag's
-commit time, or (for an untagged commit) `HEAD`'s commit time, or an explicit
-`SOURCE_DATE_EPOCH` you pass in — is frozen into the source tarball and reused
-by every downstream builder, so repeated builds from the same commit are
-deterministic. (It only falls back to wall-clock time if built with no git
-history and no `SOURCE_DATE_EPOCH` set.)
+How to build distributable packages of the Couchbase C++ client. The Linux
+package builds (tarball, RPM, DEB, APK) are driven by CMake custom targets and
+produce **byte-for-byte reproducible** artifacts. A single `SOURCE_DATE_EPOCH`
+— the release tag's commit time, or (for an untagged commit) `HEAD`'s commit
+time, or an explicit `SOURCE_DATE_EPOCH` you pass in — is frozen into the
+source tarball and reused by every downstream Linux builder, so repeated builds
+from the same commit are deterministic. (It only falls back to wall-clock time
+if built with no git history and no `SOURCE_DATE_EPOCH` set.) Windows binary
+packages (ZIP, MSI, Native NuGet, Conan 2) embed MSVC PE/PDB timestamps and
+per-build WiX identifiers and are not byte-for-byte reproducible.
 
 ## Package formats and targets
 
@@ -18,10 +20,12 @@ history and no `SOURCE_DATE_EPOCH` set.)
 | DEB | `COUCHBASE_CXX_CLIENT_DEB_TARGETS=ON` | `packaging_deb` | `sbuild` + `mmdebstrap` |
 | APK (Alpine) | `COUCHBASE_CXX_CLIENT_APK_TARGETS=ON` | `packaging_apk` | `abuild` |
 | Windows ZIP / MSI | `COUCHBASE_CXX_CLIENT_WINDOWS_TARGETS=ON` | `packaging_windows_zip`, `packaging_windows_msi` | `cpack`, WiX v4/v5 (`wix`) |
+| Windows Native NuGet | (from Windows ZIP) | `bin/pack-windows-nuget.ps1` | `nuget.exe` or VS `NuGet.Packaging` |
+| Windows Conan 2 | (from Windows ZIP) | `bin/pack-windows-conan.ps1` | `conan` (2.x) |
 
-Every packaging build first regenerates the reproducible source tarball, so a
-release from a git checkout and from an unpacked tarball produce identical
-output.
+Every Linux packaging build (RPM, DEB, APK) first regenerates the reproducible
+source tarball, so a release from a git checkout and from an unpacked tarball
+produce identical output.
 
 The `fit_performer` integration-test tool is packaged **separately** as
 `couchbase-cxx-client-fit-performer` (RPM) / `couchbase-cxx-client-fit-performer`
@@ -235,14 +239,16 @@ under `build/packaging/windows/`:
 - `couchbase-cxx-client-<version>-windows-<arch>-pdb.zip` — Standalone PDB
   debug symbol files (`/DEBUG:FULL /PDBALTPATH:%_PDB%`).
 - `couchbase-cxx-client-<version>-windows-<arch>-fit-performer.zip` — Optional
-  `fit_performer.exe` and its license notices (produced when
-  `COUCHBASE_CXX_CLIENT_BUILD_FIT_PERFORMER=ON`).
+  `fit_performer.exe`, its standalone `fit_performer.pdb` symbols, and its
+  license notices (produced when `COUCHBASE_CXX_CLIENT_BUILD_FIT_PERFORMER=ON`).
 - `couchbase-cxx-client-<version>-windows-<arch>.msi` — WiX v4/v5 installer
-  with six selectable features (`Runtime`, `Development`, `StaticLibrary`,
-  `DebugRuntime`, `DebugSymbols`, and optional `FitPerformer` disabled by
-  default), registering `couchbase_cxx_client` and `couchbase_cxx_client_static`
-  in the Windows CMake Package Registry, adding `bin\` to system `PATH`, and
-  setting `COUCHBASE_CXX_ROOT`.
+  with seven selectable features (`Runtime`, `Development`, `StaticLibrary`,
+  `DebugRuntime`, `DebugStaticLibrary`, `DebugSymbols`, and optional
+  `FitPerformer` disabled by default), installing into
+  `C:\Program Files\Couchbase\couchbase-cxx-client-<arch>`, registering
+  `couchbase_cxx_client` and `couchbase_cxx_client_static` in the Windows CMake
+  Package Registry, adding `bin\` to system `PATH`, and setting
+  `COUCHBASE_CXX_ROOT`.
 
 ### Dual single-config Ninja builds (recommended with `sccache`)
 
@@ -276,6 +282,7 @@ cmake -S . -B build-release -G Ninja `
   -DCOUCHBASE_CXX_CLIENT_BUILD_TOOLS=ON `
   -DCOUCHBASE_CXX_CLIENT_BUILD_FIT_PERFORMER=ON `
   -DCOUCHBASE_CXX_CLIENT_BUILD_TESTS=OFF `
+  -DCOUCHBASE_CXX_CLIENT_BUILD_EXAMPLES=OFF `
   -DCOUCHBASE_CXX_CLIENT_BUILD_DOCS=OFF `
   -DCOUCHBASE_CXX_CLIENT_WINDOWS_TARGETS=ON `
   -DCOUCHBASE_CXX_CLIENT_WINDOWS_DEBUG_BUILD_DIR="$PWD/build-debug"
@@ -297,6 +304,7 @@ cmake -S . -B build-vs -G "Visual Studio 17 2022" -A x64 `
   -DCOUCHBASE_CXX_CLIENT_BUILD_TOOLS=ON `
   -DCOUCHBASE_CXX_CLIENT_BUILD_FIT_PERFORMER=ON `
   -DCOUCHBASE_CXX_CLIENT_BUILD_TESTS=OFF `
+  -DCOUCHBASE_CXX_CLIENT_BUILD_EXAMPLES=OFF `
   -DCOUCHBASE_CXX_CLIENT_BUILD_DOCS=OFF `
   -DCOUCHBASE_CXX_CLIENT_WINDOWS_TARGETS=ON
 cmake --build build-vs --config Debug --target couchbase_cxx_client bundling_target
@@ -331,6 +339,43 @@ pwsh -NoProfile -File bin/test-windows-nuget.ps1 `
   -NuGetDir build-release/packaging/nuget `
   -Arch x64
 ```
+
+### Prebuilt Conan 2 packages (zero-recompilation Windows bundles)
+
+Prebuilt Windows binaries (both `shared=True` with standalone `.pdb` files and
+`shared=False` static libraries, across `Release` `/MD` and `Debug` `/MDd`) can
+be exported directly into a Conan 2 cache via `conan export-pkg` and saved as a
+portable `.tgz` bundle for Couchbase's Conan 2 remote or offline `conan cache
+restore`:
+
+```powershell
+pwsh -NoProfile -File bin/pack-windows-conan.ps1 `
+  -ArtifactsDir build-release/packaging/windows `
+  -Arch x64 `
+  -OutputDir build-release/packaging/conan
+
+pwsh -NoProfile -File bin/test-windows-conan.ps1 `
+  -ConanDir build-release/packaging/conan `
+  -Arch x64
+```
+
+### Windows release publication cadence
+
+GitHub Actions (`.github/workflows/windows-packages.yml`) splits release
+publication into two stages:
+
+1. **Tag push (`publish_release`):** Builds and verifies `x64` and `arm64` ZIP,
+   WiX MSI, Native NuGet, and Conan 2 artifacts (both architectures compiled
+   with MSVC `v143` / `14.44` for VS 2022 + VS 2026 compatibility), then uploads
+   all assets to a **draft** GitHub Release.
+2. **Release publish (`publish_registries`):** Triggered only when a maintainer
+   publishes the GitHub Release (or manually via `workflow_dispatch` with
+   `publish_release_tag` for retries). Downloads the verified `.nupkg` and
+   `-conan2.tgz` assets from that release and pushes them to NuGet.org (runtime
+   packages before symbols and meta-package, when `NUGET_API_KEY` is set) and
+   the Couchbase Conan 2 remote (when `CONAN_REMOTE_URL` is set). Always wait
+   for the tag-push `publish_release` job to finish uploading assets before
+   publishing the draft release.
 
 ---
 
