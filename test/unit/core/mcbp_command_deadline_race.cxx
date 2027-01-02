@@ -1609,7 +1609,10 @@ a_session_cancellation_that_loses_the_claim_reports_no_orphan([[maybe_unused]] c
   // The session stops; stop() runs the subscription with request_canceled and an empty message on
   // the stopping thread, where it blocks in end() while the deadline claims.
   std::thread io([&fixture] {
-    fixture.session().stop(couchbase::retry_reason::do_not_retry);
+    fixture.session().stop(couchbase::retry_reason::socket_closed_while_in_flight,
+                           "no longer needed",
+                           {},
+                           couchbase::core::io::session_close_kind::sdk_initiated);
   });
   const bool entered = tracer->gate->wait_until_entered();
   if (entered) {

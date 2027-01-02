@@ -203,18 +203,15 @@ public:
                                                  : errc::common::ambiguous_timeout);
     }
     if (ec == errc::common::request_canceled) {
-      if (!req->idempotent() && !allows_non_idempotent_retry(reason)) {
-        // TODO(SA): fix tracing
-        // self->span_->add_tag(tracing::attributes::orphan, "canceled");
+      if (reason == retry_reason::do_not_retry ||
+          (!req->idempotent() && !allows_non_idempotent_retry(reason))) {
         return req->try_callback(resp, ec);
       }
       if (reason == retry_reason::key_value_not_my_vbucket ||
           (resp && resp->status_code_ == key_value_status_code::not_my_vbucket)) {
         req->refused_config_generation_ = req->dispatched_config_generation_;
       }
-      if (!backoff_and_retry(req,
-                             reason == retry_reason::do_not_retry ? retry_reason::node_not_available
-                                                                  : reason)) {
+      if (!backoff_and_retry(req, reason)) {
         // The retry was refused, so nothing else will carry this request: complete it here, as
         // every other caller of backoff_and_retry() does.
         req->try_callback(resp, ec);
@@ -811,8 +808,10 @@ public:
       (!cfg.vbmap || cfg.vbmap->empty());
     bool active{ false };
     bool already_stopped{ false };
+    bool was_closed{ false };
     {
       const std::scoped_lock lock(sessions_mutex_);
+      was_closed = closed_;
       if (!closed_ && expected_rollback_generation == rollback_generation_ &&
           has_session_locked(session_id)) {
         if (session.is_stopped()) {
@@ -838,7 +837,12 @@ public:
       return;
     }
     if (!active) {
-      session.stop(retry_reason::do_not_retry, "session superseded");
+      const bool closed_now = was_closed || closed_.load();
+      session.stop(closed_now ? retry_reason::do_not_retry
+                              : retry_reason::socket_closed_while_in_flight,
+                   closed_now ? "bucket closed" : "session superseded",
+                   {},
+                   io::session_close_kind::sdk_initiated);
       return;
     }
     if (missing_vbmap) {
@@ -2561,12 +2565,15 @@ public:
                             origin_.options().enable_tls,
                             0) == session.bootstrap_port_number();
       });
-      session.stop(retry_reason::do_not_retry,
-                   bucket_closed
-                     ? "bucket closed"
-                     : fmt::format("{} in revision {}",
-                                   node_removed ? "node removed" : "connection not needed",
-                                   topology::revision_text(config.revision())));
+      const bool closed_now = bucket_closed || closed_.load();
+      session.stop(closed_now ? retry_reason::do_not_retry
+                              : retry_reason::socket_closed_while_in_flight,
+                   closed_now ? "bucket closed"
+                              : fmt::format("{} in revision {}",
+                                            node_removed ? "node removed" : "connection not needed",
+                                            topology::revision_text(config.revision())),
+                   {},
+                   io::session_close_kind::sdk_initiated);
     }
     if (superseded || missing_network) {
       return false;

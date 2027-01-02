@@ -15,6 +15,7 @@
  *   limitations under the License.
  */
 
+#include "framework/context.hxx"
 #include "framework/errors.hxx"
 #include "framework/test_registry.hxx"
 #include "utils/topology_fixtures.hxx"
@@ -34,12 +35,14 @@
 #include "core/metrics/noop_meter.hxx"
 #include "core/operations/document_get.hxx"
 #include "core/operations/document_get_replica.hxx"
+#include "core/operations/document_upsert.hxx"
 #include "core/origin.hxx"
 #include "core/orphan_reporter.hxx"
 #include "core/protocol/client_opcode.hxx"
 #include "core/tls_context_provider.hxx"
 #include "core/tracing/noop_tracer.hxx"
 #include "core/tracing/tracer_wrapper.hxx"
+#include "core/utils/binary.hxx"
 
 #include <couchbase/error_codes.hxx>
 #include <couchbase/fail_fast_retry_strategy.hxx>
@@ -48,6 +51,7 @@
 #include <couchbase/retry_strategy.hxx>
 
 #include <asio/io_context.hpp>
+#include <gsl/util>
 
 #include <algorithm>
 #include <array>
@@ -100,6 +104,8 @@ public:
     couchbase::core::cluster_credentials auth{};
     auth.username = "Administrator";
     auth.password = "password";
+    orphans_ = std::make_shared<couchbase::core::orphan_reporter>(
+      ctx_, couchbase::core::orphan_reporter_options{});
     bucket_ = std::make_shared<couchbase::core::bucket>(
       "client-id",
       ctx_,
@@ -108,8 +114,7 @@ public:
         std::make_shared<couchbase::core::tracing::noop_tracer>(), nullptr),
       couchbase::core::metrics::meter_wrapper::create(
         std::make_shared<couchbase::core::metrics::noop_meter>(), nullptr),
-      std::make_shared<couchbase::core::orphan_reporter>(
-        ctx_, couchbase::core::orphan_reporter_options{}),
+      orphans_,
       std::make_shared<couchbase::core::app_telemetry_meter>(),
       "default",
       couchbase::core::origin{ auth, "127.0.0.1", key_value_port, std::move(options) },
@@ -120,6 +125,7 @@ public:
   ~bucket_fixture()
   {
     bucket_->close();
+    ctx_.restart();
     ctx_.run();
   }
 
@@ -154,7 +160,24 @@ public:
 
   void run()
   {
+    ctx_.restart();
     ctx_.run();
+  }
+
+  template<typename Predicate>
+  void run_until(Predicate&& done,
+                 std::chrono::milliseconds budget = std::chrono::milliseconds{ 1'000 })
+  {
+    const auto deadline = std::chrono::steady_clock::now() + scaled_budget(budget);
+    while (!done() && std::chrono::steady_clock::now() < deadline) {
+      ctx_.restart();
+      ctx_.run_for(std::chrono::milliseconds{ 5 });
+    }
+  }
+
+  [[nodiscard]] auto has_orphans() const -> bool
+  {
+    return orphans_->flush_and_create_output().has_value();
   }
 
   [[nodiscard]] auto io() -> asio::io_context&
@@ -165,6 +188,7 @@ public:
 private:
   asio::io_context ctx_{};
   couchbase::core::tls_context_provider tls_{};
+  std::shared_ptr<couchbase::core::orphan_reporter> orphans_{};
   std::shared_ptr<couchbase::core::bucket> bucket_{};
 };
 
@@ -906,6 +930,476 @@ kv_node_without_external_kv_port_is_logged_and_unconnected([[maybe_unused]] cont
             std::size_t{ 1 },
             "kv node lacking external kv port is logged as unconnected");
 }
+
+class decline_do_not_retry_strategy : public couchbase::retry_strategy
+{
+public:
+  auto retry_after(const couchbase::retry_request& request, couchbase::retry_reason reason)
+    -> couchbase::retry_action override
+  {
+    seen_reasons_.push_back(reason);
+    if (reason == couchbase::retry_reason::do_not_retry) {
+      return couchbase::retry_action::do_not_retry();
+    }
+    if (request.idempotent() || couchbase::allows_non_idempotent_retry(reason)) {
+      return couchbase::retry_action{ std::chrono::milliseconds{ 1 } };
+    }
+    return couchbase::retry_action::do_not_retry();
+  }
+
+  [[nodiscard]] auto to_string() const -> std::string override
+  {
+    return "decline_do_not_retry";
+  }
+
+  [[nodiscard]] auto seen_reasons() const -> const std::vector<couchbase::retry_reason>&
+  {
+    return seen_reasons_;
+  }
+
+private:
+  std::vector<couchbase::retry_reason> seen_reasons_{};
+};
+
+constexpr std::uint16_t surviving_key_value_port{ 11211 };
+
+[[nodiscard]] auto
+two_node_config(std::uint64_t rev) -> couchbase::core::topology::configuration
+{
+  auto config = config_with_vbmap(vbucket_map{ { 0, 1 } }, /* num_replicas = */ 1, 2);
+  config.rev = rev;
+  config.nodes[0].hostname = "127.0.0.1";
+  config.nodes[0].services_plain.key_value = key_value_port;
+  config.nodes[1].hostname = "127.0.0.1";
+  config.nodes[1].services_plain.key_value = surviving_key_value_port;
+  return config;
+}
+
+[[nodiscard]] auto
+surviving_node_config(std::uint64_t rev) -> couchbase::core::topology::configuration
+{
+  auto config = config_with_vbmap(vbucket_map{ { 0 } }, /* num_replicas = */ 0, 1);
+  config.rev = rev;
+  config.nodes[0].hostname = "127.0.0.1";
+  config.nodes[0].services_plain.key_value = surviving_key_value_port;
+  return config;
+}
+
+[[nodiscard]] auto
+configured_session(asio::io_context& io,
+                   std::string node_uuid,
+                   std::uint16_t port,
+                   const couchbase::core::topology::configuration& config)
+  -> couchbase::core::io::mcbp_session
+{
+  couchbase::core::io::mcbp_session session{
+    "client-id", std::move(node_uuid),
+    io,          couchbase::core::origin{ {}, "127.0.0.1", port, lazy_options() },
+    nullptr,     "default",
+    {}
+  };
+  session.unit_test_api().update_configuration(config);
+  return session;
+}
+
+void
+idempotent_get_on_removed_node_retries_with_socket_closed_while_in_flight(
+  [[maybe_unused]] context& ctx)
+{
+  bool completed{ false };
+  bucket_fixture fixture{};
+  auto v1 = two_node_config(/* rev = */ 1);
+  fixture.get()->update_config(v1);
+
+  auto removed_session = configured_session(fixture.io(), "node-0", key_value_port, v1);
+  auto surviving_session = configured_session(fixture.io(), "node-1", surviving_key_value_port, v1);
+  fixture.get()->unit_test_api().add_session(0, removed_session);
+  fixture.get()->unit_test_api().add_session(1, surviving_session);
+
+  auto strategy = std::make_shared<decline_do_not_retry_strategy>();
+  const couchbase::core::operations::get_request request{
+    couchbase::core::document_id{ "default", "_default", "_default", "key" },
+    /* partition = */ 0,
+    /* opaque = */ 0,
+    /* timeout = */ scaled_budget(std::chrono::milliseconds{ 5'000 }),
+    { strategy },
+  };
+
+  fixture.get()->execute(request, [&completed](const auto& /* response */) {
+    completed = true;
+  });
+  assert_sent(removed_session);
+  assert_false(completed, "request is in flight before config update");
+
+  fixture.get()->update_config(surviving_node_config(/* rev = */ 2));
+  fixture.run_until([&surviving_session, &completed] {
+    return completed || !surviving_session.unit_test_api().pending_opcodes().empty();
+  });
+
+  assert_eq(strategy->seen_reasons().size(), std::size_t{ 1 }, "retry_strategy was consulted once");
+  assert_eq(strategy->seen_reasons().front(),
+            couchbase::retry_reason::socket_closed_while_in_flight,
+            "dropped session reports socket_closed_while_in_flight");
+  assert_false(completed, "idempotent get retries on the surviving node");
+  assert_sent(surviving_session);
+}
+
+void
+default_retry_strategy_records_socket_closed_while_in_flight_on_removed_node(
+  [[maybe_unused]] context& ctx)
+{
+  bucket_fixture fixture{};
+  auto v1 = two_node_config(/* rev = */ 1);
+  fixture.get()->update_config(v1);
+
+  auto removed_session = configured_session(fixture.io(), "node-0", key_value_port, v1);
+  auto surviving_session = configured_session(fixture.io(), "node-1", surviving_key_value_port, v1);
+  fixture.get()->unit_test_api().add_session(0, removed_session);
+  fixture.get()->unit_test_api().add_session(1, surviving_session);
+
+  auto cmd = std::make_shared<get_command>(fixture.io(),
+                                           fixture.get(),
+                                           default_collection_get(),
+                                           scaled_budget(std::chrono::milliseconds{ 5'000 }));
+  cmd->start(
+    [](std::error_code /* ec */, std::optional<couchbase::core::io::mcbp_message>&& /* msg */) {
+    });
+  fixture.get()->map_and_send(cmd);
+  assert_sent(removed_session);
+
+  fixture.get()->update_config(surviving_node_config(/* rev = */ 2));
+  fixture.run_until([&surviving_session] {
+    return !surviving_session.unit_test_api().pending_opcodes().empty();
+  });
+  assert_sent(surviving_session);
+
+  const auto reasons = cmd->request.retries.retry_reasons();
+  assert_eq(reasons.size(), std::size_t{ 1 }, "one retry reason recorded");
+  assert_eq(reasons.count(couchbase::retry_reason::socket_closed_while_in_flight),
+            std::size_t{ 1 },
+            "retry_reasons records socket_closed_while_in_flight");
+  assert_eq(reasons.count(couchbase::retry_reason::do_not_retry),
+            std::size_t{ 0 },
+            "retry_reasons does not record do_not_retry");
+
+  cmd->cancel(couchbase::retry_reason::do_not_retry);
+}
+
+void
+non_idempotent_upsert_on_removed_node_completes_with_request_canceled([[maybe_unused]] context& ctx)
+{
+  bool completed{ false };
+  std::error_code ec{};
+  bucket_fixture fixture{};
+  auto v1 = two_node_config(/* rev = */ 1);
+  fixture.get()->update_config(v1);
+
+  auto removed_session = configured_session(fixture.io(), "node-0", key_value_port, v1);
+  auto surviving_session = configured_session(fixture.io(), "node-1", surviving_key_value_port, v1);
+  fixture.get()->unit_test_api().add_session(0, removed_session);
+  fixture.get()->unit_test_api().add_session(1, surviving_session);
+
+  couchbase::core::operations::upsert_request request{
+    couchbase::core::document_id{ "default", "_default", "_default", "key" },
+    couchbase::core::utils::to_binary("{}"),
+  };
+  request.timeout = scaled_budget(std::chrono::milliseconds{ 5'000 });
+
+  fixture.get()->execute(request, [&completed, &ec](const auto& response) {
+    completed = true;
+    ec = response.ctx.ec();
+  });
+  assert_true(removed_session.unit_test_api().pending_opcodes() ==
+                std::vector{ couchbase::core::protocol::client_opcode::upsert },
+              "upsert is in flight on removed_session");
+
+  fixture.get()->update_config(surviving_node_config(/* rev = */ 2));
+  fixture.run_until([&completed] {
+    return completed;
+  });
+
+  assert_true(completed, "non-idempotent upsert completes on node removal");
+  assert_error(ec, errc::common::request_canceled, "completed with request_canceled");
+  assert_true(surviving_session.unit_test_api().pending_opcodes().empty(),
+              "non-idempotent upsert is not retried onto surviving_session");
+}
+
+void
+unbootstrapped_dropped_session_stops_without_reopening([[maybe_unused]] context& ctx)
+{
+  bucket_fixture fixture{};
+  auto v1 = two_node_config(/* rev = */ 1);
+  fixture.get()->update_config(v1);
+
+  auto removed_session = configured_session(fixture.io(), "node-0", key_value_port, v1);
+  const auto stop_guard = gsl::finally([&removed_session] {
+    removed_session.stop(couchbase::retry_reason::do_not_retry);
+  });
+  assert_false(removed_session.is_bootstrapped(), "session starts unbootstrapped");
+  fixture.get()->unit_test_api().add_session(0, removed_session);
+
+  fixture.get()->update_config(surviving_node_config(/* rev = */ 2));
+  assert_true(removed_session.is_stopped(), "dropped unbootstrapped session stops immediately");
+}
+
+void
+idempotent_get_on_bucket_close_does_not_record_do_not_retry([[maybe_unused]] context& ctx)
+{
+  {
+    bool completed{ false };
+    std::error_code ec{};
+    bucket_fixture fixture{};
+    auto v1 = two_node_config(/* rev = */ 1);
+    fixture.get()->update_config(v1);
+
+    auto session = configured_session(fixture.io(), "node-0", key_value_port, v1);
+    fixture.get()->unit_test_api().add_session(0, session);
+
+    auto cmd = std::make_shared<get_command>(fixture.io(),
+                                             fixture.get(),
+                                             default_collection_get(),
+                                             scaled_budget(std::chrono::milliseconds{ 5'000 }));
+    cmd->start([&completed, &ec](std::error_code error,
+                                 std::optional<couchbase::core::io::mcbp_message>&& /* msg */) {
+      completed = true;
+      ec = error;
+    });
+    fixture.get()->map_and_send(cmd);
+    assert_sent(session);
+
+    fixture.get()->close();
+    fixture.run();
+
+    assert_true(completed, "bucket close completes the in-flight get");
+    assert_error(ec, errc::common::request_canceled, "completed with request_canceled");
+    assert_eq(cmd->request.retries.retry_attempts(),
+              std::uint32_t{ 0 },
+              "default strategy records no retry on bucket close");
+    assert_true(cmd->request.retries.retry_reasons().empty(),
+                "default strategy records no retry_reason on bucket close");
+    assert_false(fixture.has_orphans(), "bucket close emits no orphan for canceled get");
+  }
+
+  {
+    bool completed{ false };
+    std::error_code ec{};
+    bucket_fixture fixture{};
+    auto v1 = two_node_config(/* rev = */ 1);
+    fixture.get()->update_config(v1);
+
+    auto session = configured_session(fixture.io(), "node-0", key_value_port, v1);
+    fixture.get()->unit_test_api().add_session(0, session);
+
+    auto strategy = std::make_shared<decline_do_not_retry_strategy>();
+    const couchbase::core::operations::get_request request{
+      couchbase::core::document_id{ "default", "_default", "_default", "key" },
+      /* partition = */ 0,
+      /* opaque = */ 0,
+      /* timeout = */ scaled_budget(std::chrono::milliseconds{ 5'000 }),
+      { strategy },
+    };
+
+    auto cmd = std::make_shared<get_command>(
+      fixture.io(), fixture.get(), request, scaled_budget(std::chrono::milliseconds{ 5'000 }));
+    cmd->start([&completed, &ec](std::error_code error,
+                                 std::optional<couchbase::core::io::mcbp_message>&& /* msg */) {
+      completed = true;
+      ec = error;
+    });
+    fixture.get()->map_and_send(cmd);
+    assert_sent(session);
+
+    fixture.get()->close();
+    fixture.run();
+
+    assert_true(completed, "bucket close completes custom-strategy get");
+    assert_error(ec, errc::common::request_canceled, "completed with request_canceled");
+    assert_true(strategy->seen_reasons().empty(),
+                "bucket close does not consult custom retry_strategy with do_not_retry");
+  }
+}
+
+void
+idempotent_get_on_forced_rollback_retries_with_socket_closed_while_in_flight(
+  [[maybe_unused]] context& ctx)
+{
+  bool completed{ false };
+  bucket_fixture fixture{};
+  auto v5 = config_with_vbmap(vbucket_map{ { 0 } }, /* num_replicas = */ 0, 1);
+  v5.rev = 5;
+  v5.nodes[0].hostname = "127.0.0.1";
+  v5.nodes[0].services_plain.key_value = key_value_port;
+  fixture.get()->update_config(v5);
+
+  auto pre_rollback_session = configured_session(fixture.io(), "node-0", key_value_port, v5);
+  fixture.get()->unit_test_api().add_session(0, pre_rollback_session);
+
+  auto strategy = std::make_shared<decline_do_not_retry_strategy>();
+  const couchbase::core::operations::get_request request{
+    couchbase::core::document_id{ "default", "_default", "_default", "key" },
+    /* partition = */ 0,
+    /* opaque = */ 0,
+    /* timeout = */ scaled_budget(std::chrono::milliseconds{ 5'000 }),
+    { strategy },
+  };
+  fixture.get()->execute(request, [&completed](const auto& /* response */) {
+    completed = true;
+  });
+  assert_sent(pre_rollback_session);
+
+  auto rolled_back = v5;
+  rolled_back.rev = 1;
+  rolled_back.force = true;
+  fixture.get()->update_config(std::move(rolled_back));
+
+  assert_true(pre_rollback_session.is_stopped(), "forced rollback stops pre-rollback session");
+  assert_eq(strategy->seen_reasons().size(), std::size_t{ 1 }, "retry_strategy was consulted once");
+  assert_eq(strategy->seen_reasons().front(),
+            couchbase::retry_reason::socket_closed_while_in_flight,
+            "forced rollback reports socket_closed_while_in_flight");
+  assert_false(completed, "idempotent get retries rather than failing with request_canceled");
+}
+
+void
+queue_request_on_removed_node_retries_with_socket_closed_while_in_flight(
+  [[maybe_unused]] context& ctx)
+{
+  bool completed{ false };
+  bucket_fixture fixture{};
+  auto v1 = two_node_config(/* rev = */ 1);
+  fixture.get()->update_config(v1);
+
+  auto removed_session = configured_session(fixture.io(), "node-0", key_value_port, v1);
+  auto surviving_session = configured_session(fixture.io(), "node-1", surviving_key_value_port, v1);
+  fixture.get()->unit_test_api().add_session(0, removed_session);
+  fixture.get()->unit_test_api().add_session(1, surviving_session);
+
+  auto strategy = std::make_shared<decline_do_not_retry_strategy>();
+  auto request = std::make_shared<couchbase::core::mcbp::queue_request>(
+    couchbase::core::protocol::magic::client_request,
+    couchbase::core::protocol::client_opcode::get,
+    [&completed](std::shared_ptr<couchbase::core::mcbp::queue_response> /* response */,
+                 std::shared_ptr<couchbase::core::mcbp::queue_request> /* req */,
+                 std::error_code /* error */) {
+      completed = true;
+    });
+  request->key_ = { std::byte{ 'k' } };
+  request->vbucket_ = 0;
+  request->retry_strategy_ = strategy;
+
+  assert_success(fixture.get()->direct_dispatch(request), "queue_request dispatched");
+  assert_sent(removed_session);
+
+  fixture.get()->update_config(surviving_node_config(/* rev = */ 2));
+  fixture.run_until([&surviving_session, &completed] {
+    return completed || !surviving_session.unit_test_api().pending_opcodes().empty();
+  });
+
+  assert_eq(strategy->seen_reasons().size(), std::size_t{ 1 }, "retry_strategy was consulted once");
+  assert_eq(strategy->seen_reasons().front(),
+            couchbase::retry_reason::socket_closed_while_in_flight,
+            "resolve_response forwards socket_closed_while_in_flight");
+  assert_false(completed, "queue_request retries onto surviving_session");
+  assert_sent(surviving_session);
+
+  request->cancel(couchbase::errc::common::request_canceled);
+}
+
+void
+queue_request_on_bucket_close_does_not_consult_retry_strategy([[maybe_unused]] context& ctx)
+{
+  bool completed{ false };
+  std::error_code ec{};
+  bucket_fixture fixture{};
+  auto v1 = two_node_config(/* rev = */ 1);
+  fixture.get()->update_config(v1);
+
+  auto session = configured_session(fixture.io(), "node-0", key_value_port, v1);
+  fixture.get()->unit_test_api().add_session(0, session);
+
+  auto strategy = std::make_shared<decline_do_not_retry_strategy>();
+  auto request = std::make_shared<couchbase::core::mcbp::queue_request>(
+    couchbase::core::protocol::magic::client_request,
+    couchbase::core::protocol::client_opcode::get,
+    [&completed, &ec](std::shared_ptr<couchbase::core::mcbp::queue_response> /* response */,
+                      std::shared_ptr<couchbase::core::mcbp::queue_request> /* req */,
+                      std::error_code error) {
+      completed = true;
+      ec = error;
+    });
+  request->key_ = { std::byte{ 'k' } };
+  request->vbucket_ = 0;
+  request->retry_strategy_ = strategy;
+
+  assert_success(fixture.get()->direct_dispatch(request), "queue_request dispatched");
+  assert_sent(session);
+
+  fixture.get()->close();
+  fixture.run();
+
+  assert_true(completed, "bucket close completes the in-flight queue_request");
+  assert_error(ec, errc::common::request_canceled, "completed with request_canceled");
+  assert_true(strategy->seen_reasons().empty(),
+              "bucket close does not consult retry_strategy on queue_request");
+  assert_eq(request->retry_attempts(), std::uint32_t{ 0 }, "no retry recorded");
+}
+
+void
+queue_request_on_removed_node_closed_during_config_log_does_not_retry([[maybe_unused]] context& ctx)
+{
+  bool completed{ false };
+  std::error_code ec{};
+  bucket_fixture fixture{};
+  auto v1 = two_node_config(/* rev = */ 1);
+  fixture.get()->update_config(v1);
+
+  auto removed_session = configured_session(fixture.io(), "node-0", key_value_port, v1);
+  auto surviving_session = configured_session(fixture.io(), "node-1", surviving_key_value_port, v1);
+  fixture.get()->unit_test_api().add_session(0, removed_session);
+  fixture.get()->unit_test_api().add_session(1, surviving_session);
+
+  auto strategy = std::make_shared<decline_do_not_retry_strategy>();
+  auto request = std::make_shared<couchbase::core::mcbp::queue_request>(
+    couchbase::core::protocol::magic::client_request,
+    couchbase::core::protocol::client_opcode::get,
+    [&completed, &ec](std::shared_ptr<couchbase::core::mcbp::queue_response> /* response */,
+                      std::shared_ptr<couchbase::core::mcbp::queue_request> /* req */,
+                      std::error_code error) {
+      completed = true;
+      ec = error;
+    });
+  request->key_ = { std::byte{ 'k' } };
+  request->vbucket_ = 0;
+  request->retry_strategy_ = strategy;
+
+  assert_success(fixture.get()->direct_dispatch(request), "queue_request dispatched");
+  assert_sent(removed_session);
+
+  std::atomic_bool closed_from_log{ false };
+  const auto unregister_log = gsl::finally([] {
+    couchbase::logger::unregister_log_callback();
+    couchbase::logger::set_level(couchbase::logger::log_level::info);
+  });
+  couchbase::logger::register_log_callback(
+    [bucket = fixture.get(), &closed_from_log](std::string_view msg,
+                                               couchbase::logger::log_level /* level */,
+                                               couchbase::logger::log_location /* loc */) {
+      if (msg.find("Change to ") != std::string_view::npos && !closed_from_log.exchange(true)) {
+        bucket->close();
+      }
+    });
+  couchbase::logger::set_level(couchbase::logger::log_level::info);
+
+  fixture.get()->update_config(surviving_node_config(/* rev = */ 2));
+  fixture.run();
+
+  assert_true(closed_from_log.load(), "bucket closed from log_accepted_config callback");
+  assert_true(completed, "dropped session cancels in-flight queue_request on closed bucket");
+  assert_error(ec, errc::common::request_canceled, "completed with request_canceled");
+  assert_true(strategy->seen_reasons().empty(),
+              "closed bucket does not consult retry_strategy for dropped session");
+  assert_eq(request->retry_attempts(), std::uint32_t{ 0 }, "no retry recorded on closed bucket");
+}
 } // namespace
 
 auto
@@ -955,6 +1449,27 @@ tests() -> test_suite
         {},
         timeout::fast },
       { CASE(kv_node_without_external_kv_port_is_logged_and_unconnected), {}, timeout::fast },
+      { CASE(idempotent_get_on_removed_node_retries_with_socket_closed_while_in_flight),
+        {},
+        timeout::fast },
+      { CASE(default_retry_strategy_records_socket_closed_while_in_flight_on_removed_node),
+        {},
+        timeout::fast },
+      { CASE(non_idempotent_upsert_on_removed_node_completes_with_request_canceled),
+        {},
+        timeout::fast },
+      { CASE(unbootstrapped_dropped_session_stops_without_reopening), {}, timeout::fast },
+      { CASE(idempotent_get_on_bucket_close_does_not_record_do_not_retry), {}, timeout::fast },
+      { CASE(idempotent_get_on_forced_rollback_retries_with_socket_closed_while_in_flight),
+        {},
+        timeout::fast },
+      { CASE(queue_request_on_removed_node_retries_with_socket_closed_while_in_flight),
+        {},
+        timeout::fast },
+      { CASE(queue_request_on_bucket_close_does_not_consult_retry_strategy), {}, timeout::fast },
+      { CASE(queue_request_on_removed_node_closed_during_config_log_does_not_retry),
+        {},
+        timeout::fast },
     },
   };
 }

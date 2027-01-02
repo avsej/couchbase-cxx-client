@@ -109,13 +109,13 @@ a_cancelled_request_whose_retry_is_refused_is_completed([[maybe_unused]] context
     });
 
   // No retry strategy, so retry_orchestrator::should_retry() refuses any reason that is not
-  // always-retry, and node_not_available -- what do_not_retry is mapped to below -- is not one.
+  // always-retry, and socket_closed_while_in_flight is not one.
   assert_true(request->retry_strategy() == nullptr, "the request carries no retry strategy");
 
   bucket->unit_test_api().resolve_response(request,
                                            {},
                                            couchbase::errc::common::request_canceled,
-                                           couchbase::retry_reason::do_not_retry,
+                                           couchbase::retry_reason::socket_closed_while_in_flight,
                                            {});
 
   // Before the fix the refused retry ended the function with nobody having answered the request:
@@ -146,13 +146,43 @@ a_cancelled_request_that_is_retried_is_not_completed([[maybe_unused]] context& c
   bucket->unit_test_api().resolve_response(request,
                                            {},
                                            couchbase::errc::common::request_canceled,
-                                           couchbase::retry_reason::do_not_retry,
+                                           couchbase::retry_reason::socket_closed_while_in_flight,
                                            {});
 
   assert_false(invoked.load(), "an accepted retry leaves the caller unanswered");
 
   // The retry is waiting on a timer this test never runs; cancelling releases it.
   request->cancel(couchbase::errc::common::request_canceled);
+}
+
+void
+a_cancelled_request_with_do_not_retry_completes_without_retrying([[maybe_unused]] context& ctx)
+{
+  asio::io_context io;
+  couchbase::core::tls_context_provider tls{};
+  auto bucket = make_detached_bucket(io, tls);
+
+  std::atomic_bool invoked{ false };
+  std::error_code observed{};
+  auto request = std::make_shared<queue_request>(
+    couchbase::core::protocol::magic::client_request,
+    couchbase::core::protocol::client_opcode::get,
+    [&invoked, &observed](auto /* response */, auto /* request */, std::error_code ec) {
+      observed = ec;
+      invoked.store(true);
+    });
+  request->retry_strategy_ = std::make_shared<retry_everything>();
+
+  bucket->unit_test_api().resolve_response(request,
+                                           {},
+                                           couchbase::errc::common::request_canceled,
+                                           couchbase::retry_reason::do_not_retry,
+                                           {});
+
+  assert_true(invoked.load(), "do_not_retry completes the request immediately");
+  assert_eq(observed, couchbase::errc::common::request_canceled, "completed with request_canceled");
+  assert_eq(request->retry_attempts(), std::uint32_t{ 0 }, "do_not_retry records no retry");
+  assert_true(request->retry_reasons().empty(), "do_not_retry records no retry_reason");
 }
 
 void
@@ -178,7 +208,7 @@ a_cancelled_non_idempotent_request_is_completed_without_consulting_a_retry(
   bucket->unit_test_api().resolve_response(request,
                                            {},
                                            couchbase::errc::common::request_canceled,
-                                           couchbase::retry_reason::do_not_retry,
+                                           couchbase::retry_reason::socket_closed_while_in_flight,
                                            {});
 
   assert_true(invoked.load(), "the caller is answered rather than parked on a retry");
@@ -432,6 +462,7 @@ tests() -> test_suite
     {
       { CASE(a_cancelled_request_whose_retry_is_refused_is_completed), {}, timeout::fast },
       { CASE(a_cancelled_request_that_is_retried_is_not_completed), {}, timeout::fast },
+      { CASE(a_cancelled_request_with_do_not_retry_completes_without_retrying), {}, timeout::fast },
       { CASE(a_cancelled_non_idempotent_request_is_completed_without_consulting_a_retry),
         {},
         timeout::fast },

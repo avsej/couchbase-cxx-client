@@ -132,6 +132,9 @@ decide_retry(const std::shared_ptr<Manager>& manager,
              const std::shared_ptr<Command>& command,
              retry_reason reason) -> retry_decision
 {
+  if (reason == retry_reason::do_not_retry) {
+    return {};
+  }
   if (always_retry(reason)) {
     return priv::cap_duration(controlled_backoff(command->request.retries.retry_attempts()),
                               command);

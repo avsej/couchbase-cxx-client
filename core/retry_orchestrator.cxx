@@ -31,6 +31,9 @@ retry_orchestrator::should_retry(const std::shared_ptr<mcbp::queue_request>& req
                                  const std::shared_ptr<retry_strategy>& default_strategy)
   -> retry_action
 {
+  if (reason == retry_reason::do_not_retry) {
+    return retry_action::do_not_retry();
+  }
   if (always_retry(reason)) {
     auto duration = controlled_backoff(request->retry_attempts());
     CB_LOG_DEBUG("will retry request. backoff={}, operation_id={}, reason={}",

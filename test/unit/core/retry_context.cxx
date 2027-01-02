@@ -19,6 +19,9 @@
 
 #include "core/io/http_retry.hxx"
 #include "core/io/retry_context.hxx"
+#include "core/io/retry_orchestrator.hxx"
+#include "core/mcbp/queue_request.hxx"
+#include "core/retry_orchestrator.hxx"
 
 #include <couchbase/best_effort_retry_strategy.hxx>
 #include <couchbase/fail_fast_retry_strategy.hxx>
@@ -333,6 +336,58 @@ decide_http_retry_respects_per_operation_precedence_and_fallbacks([[maybe_unused
     assert_false(decision.deadline_expired(), "null strategies report declined");
   }
 }
+
+void
+kv_retry_orchestrators_decline_do_not_retry([[maybe_unused]] context& ctx)
+{
+  using namespace std::chrono_literals;
+  auto strategy = std::make_shared<recording_retry_strategy>(retry_action{ 10ms });
+
+  // core::retry_orchestrator::should_retry() (queue_request path).
+  {
+    auto request = std::make_shared<core::mcbp::queue_request>(
+      core::protocol::magic::client_request,
+      core::protocol::client_opcode::get,
+      [](auto /* response */, auto /* req */, std::error_code /* ec */) {
+      });
+    request->retry_strategy_ = strategy;
+
+    const auto action =
+      core::retry_orchestrator::should_retry(request, retry_reason::do_not_retry, strategy);
+    assert_false(action.need_to_retry(), "should_retry declines do_not_retry");
+    assert_eq(strategy->calls, std::size_t{ 0 }, "should_retry skips strategy on do_not_retry");
+    assert_eq(request->retry_attempts(), std::uint32_t{ 0 }, "no retry recorded");
+  }
+
+  // core::io::retry_orchestrator::decide_retry() (mcbp_command path).
+  {
+    struct stub_manager {
+      std::shared_ptr<retry_strategy> strategy{};
+      [[nodiscard]] auto default_retry_strategy() const -> std::shared_ptr<retry_strategy>
+      {
+        return strategy;
+      }
+    };
+    struct stub_request {
+      retry_context<true> retries{};
+    };
+    struct stub_command {
+      stub_request request{};
+      std::chrono::steady_clock::time_point deadline_expiry_{ std::chrono::steady_clock::now() +
+                                                              10s };
+    };
+
+    auto manager = std::make_shared<stub_manager>(stub_manager{ strategy });
+    auto command = std::make_shared<stub_command>(
+      stub_command{ stub_request{ retry_context<true>{ strategy } } });
+
+    const auto decision =
+      core::io::retry_orchestrator::decide_retry(manager, command, retry_reason::do_not_retry);
+    assert_false(decision.should_retry(), "decide_retry declines do_not_retry");
+    assert_false(decision.is_timed_out(), "decide_retry does not report timeout on do_not_retry");
+    assert_eq(strategy->calls, std::size_t{ 0 }, "decide_retry skips strategy on do_not_retry");
+  }
+}
 } // namespace
 
 auto
@@ -357,6 +412,7 @@ tests() -> test_suite
       { CASE(decide_http_retry_respects_per_operation_precedence_and_fallbacks),
         {},
         timeout::instant },
+      { CASE(kv_retry_orchestrators_decline_do_not_retry), {}, timeout::instant },
     },
   };
 }

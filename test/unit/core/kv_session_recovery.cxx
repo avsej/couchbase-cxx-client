@@ -1388,6 +1388,207 @@ persistent_request_with_the_opcode_of_another_is_not_sent_again([[maybe_unused]]
     assert_eq(completions.front(), couchbase::errc::common::request_canceled, "completion");
   }
 }
+
+void
+auth_stale_on_live_session_retries_idempotent_get_with_socket_closed([[maybe_unused]] context& ctx)
+{
+  bucket_on_server fixture{};
+  fixture.server.set_request_hook([sent_auth_stale = false](std::size_t /* conn_idx */,
+                                                            asio::ip::tcp::socket& sock,
+                                                            std::uint8_t opcode,
+                                                            std::uint32_t opaque) mutable {
+    if (opcode != 0x00 || sent_auth_stale) {
+      return false;
+    }
+    sent_auth_stale = true;
+    send_mcbp_response(sock, opcode, 0x001f, opaque);
+    return true;
+  });
+  assert_success(fixture.bootstrap(), "bootstrap");
+  assert_success(fixture.execute<couchbase::core::operations::get_request>(3s),
+                 "get retries onto replacement session after auth_stale");
+  assert_eq(fixture.retry_reasons().count(couchbase::retry_reason::socket_closed_while_in_flight),
+            std::size_t{ 1 },
+            "auth_stale stop records socket_closed_while_in_flight");
+  assert_eq(fixture.retry_reasons().count(couchbase::retry_reason::do_not_retry),
+            std::size_t{ 0 },
+            "auth_stale stop does not record do_not_retry");
+}
+
+void
+send_cluster_map_push(asio::ip::tcp::socket& sock,
+                      std::string_view bucket_name,
+                      std::string_view json_body)
+{
+  const auto key_len = static_cast<std::uint16_t>(bucket_name.size());
+  const std::uint8_t ext_len = 4;
+  const auto total_body = static_cast<std::uint32_t>(ext_len + key_len + json_body.size());
+  std::vector<std::uint8_t> pkt(24 + total_body, 0);
+  pkt[0] = 0x82; // server_request
+  pkt[1] = 0x01; // cluster_map_change_notification
+  pkt[2] = static_cast<std::uint8_t>((key_len >> 8U) & 0xffU);
+  pkt[3] = static_cast<std::uint8_t>(key_len & 0xffU);
+  pkt[4] = ext_len;
+  pkt[8] = static_cast<std::uint8_t>((total_body >> 24U) & 0xffU);
+  pkt[9] = static_cast<std::uint8_t>((total_body >> 16U) & 0xffU);
+  pkt[10] = static_cast<std::uint8_t>((total_body >> 8U) & 0xffU);
+  pkt[11] = static_cast<std::uint8_t>(total_body & 0xffU);
+  pkt[27] = 1; // protocol version 1
+  std::memcpy(pkt.data() + 28, bucket_name.data(), bucket_name.size());
+  std::memcpy(pkt.data() + 28 + key_len, json_body.data(), json_body.size());
+  asio::error_code ec{};
+  asio::write(sock, asio::buffer(pkt), ec);
+}
+
+void
+bootstrap_timeout_with_pushed_config_retries_buffered_get([[maybe_unused]] context& ctx)
+{
+  bucket_on_server fixture{};
+  fixture.options.bootstrap_timeout = scaled_budget(250ms);
+  fixture.options.key_value_timeout = scaled_budget(1s);
+  fixture.options.config_poll_interval = 60s;
+
+  const auto config_json = fmt::format(
+    R"({{"revEpoch":1,"rev":1,"name":"default","nodeLocator":"vbucket","nodesExt":[{{"thisNode":true,"hostname":"127.0.0.1","services":{{"kv":{}}}}}],"vBucketServerMap":{{"numReplicas":0,"vBucketMap":[[0]]}}}})",
+    fixture.server.port());
+  fixture.server.set_config_json(config_json);
+
+  std::atomic_bool conn1_stalled{ false };
+  fixture.server.set_request_hook([&](std::size_t conn_idx,
+                                      asio::ip::tcp::socket& sock,
+                                      std::uint8_t opcode,
+                                      std::uint32_t opaque) {
+    if (conn_idx == 1 && opcode == 0xb5) {
+      // Push full config so has_config() becomes true while bootstrapped_ stays false, then stall
+      // GET_CLUSTER_CONFIG until bootstrap_deadline_ expires.
+      send_cluster_map_push(sock, "default", config_json);
+      conn1_stalled.store(true, std::memory_order_release);
+      return true;
+    }
+    if (conn_idx == 0 && opcode == 0x00) {
+      send_mcbp_response(sock, opcode, 0x001f, opaque);
+      return true;
+    }
+    return false;
+  });
+
+  assert_success(fixture.bootstrap(), "initial bootstrap on conn 0");
+
+  // Drop conn 0 via auth_stale so the bucket reconnects on conn 1, which pushes config and stalls.
+  const auto trigger = fixture.start<couchbase::core::operations::get_request>(4s);
+  fixture.run_until([&conn1_stalled] {
+    return conn1_stalled.load(std::memory_order_acquire);
+  });
+  fixture.run_until([&fixture] {
+    const auto s = fixture.session();
+    return s.has_value() && s->has_config() && !s->is_bootstrapped();
+  });
+
+  // Dispatch a second get while conn 1 has has_config() == true and bootstrapped_ == false.
+  // When conn 1's bootstrap_deadline_ fires, buffered ops must retry rather than failing.
+  assert_success(fixture.execute<couchbase::core::operations::get_request>(4s),
+                 "buffered get retries onto conn 2 after conn 1 bootstrap timeout");
+  assert_eq(fixture.retry_reasons().count(couchbase::retry_reason::node_not_available),
+            std::size_t{ 1 },
+            "bootstrap timeout stop records node_not_available");
+  assert_eq(fixture.retry_reasons().count(couchbase::retry_reason::do_not_retry),
+            std::size_t{ 0 },
+            "bootstrap timeout stop does not record do_not_retry");
+
+  fixture.run_until([&trigger] {
+    return trigger->has_value();
+  });
+  assert_success(trigger->value(), "trigger get also completes on conn 2");
+}
+
+void
+auth_stale_on_config_poll_and_reauth_failure_retry_in_flight_get([[maybe_unused]] context& ctx)
+{
+  // Case 1: auth_stale on get_cluster_config (0xb5) while an idempotent get is in flight.
+  {
+    bucket_on_server fixture{};
+    std::atomic_bool held_get{ false };
+    std::atomic_bool sent_poll_auth_stale{ false };
+    fixture.server.set_request_hook([&](std::size_t conn_idx,
+                                        asio::ip::tcp::socket& sock,
+                                        std::uint8_t opcode,
+                                        std::uint32_t opaque) {
+      if (conn_idx == 0 && opcode == 0x00) {
+        held_get.store(true, std::memory_order_release);
+        return true;
+      }
+      if (conn_idx == 0 && opcode == 0xb5 && held_get.load(std::memory_order_acquire) &&
+          !sent_poll_auth_stale.exchange(true, std::memory_order_acq_rel)) {
+        send_mcbp_response(sock, opcode, 0x001f, opaque);
+        return true;
+      }
+      return false;
+    });
+    assert_success(fixture.bootstrap(), "case 1 bootstrap");
+    auto session0 = fixture.session();
+    assert_true(session0.has_value(), "session 0 present");
+
+    const auto pending_get = fixture.start<couchbase::core::operations::get_request>(4s);
+    fixture.run_until([&held_get] {
+      return held_get.load(std::memory_order_acquire);
+    });
+    session0->fetch_cluster_config(session0->next_opaque(), std::nullopt, [](auto /* res */) {
+    });
+
+    fixture.run_until([&pending_get] {
+      return pending_get->has_value();
+    });
+    assert_success(pending_get->value(), "get retries after 0xb5 auth_stale");
+    assert_eq(fixture.retry_reasons().count(couchbase::retry_reason::socket_closed_while_in_flight),
+              std::size_t{ 1 },
+              "0xb5 auth_stale records socket_closed_while_in_flight");
+    assert_eq(fixture.retry_reasons().count(couchbase::retry_reason::do_not_retry),
+              std::size_t{ 0 },
+              "0xb5 auth_stale does not record do_not_retry");
+  }
+
+  // Case 2: rejected reauthentication (0x0020 on 0x21) while an idempotent get is in flight.
+  {
+    bucket_on_server fixture{};
+    std::atomic_bool held_get{ false };
+    std::atomic_bool rejected_reauth{ false };
+    fixture.server.set_request_hook([&](std::size_t conn_idx,
+                                        asio::ip::tcp::socket& sock,
+                                        std::uint8_t opcode,
+                                        std::uint32_t opaque) {
+      if (conn_idx == 0 && opcode == 0x00) {
+        held_get.store(true, std::memory_order_release);
+        return true;
+      }
+      if (conn_idx == 0 && opcode == 0x21 && held_get.load(std::memory_order_acquire) &&
+          !rejected_reauth.exchange(true, std::memory_order_acq_rel)) {
+        send_mcbp_response(sock, opcode, 0x0020, opaque);
+        return true;
+      }
+      return false;
+    });
+    assert_success(fixture.bootstrap(), "case 2 bootstrap");
+    auto session0 = fixture.session();
+    assert_true(session0.has_value(), "session 0 present");
+
+    const auto pending_get = fixture.start<couchbase::core::operations::get_request>(4s);
+    fixture.run_until([&held_get] {
+      return held_get.load(std::memory_order_acquire);
+    });
+    session0->reauthenticate();
+
+    fixture.run_until([&pending_get] {
+      return pending_get->has_value();
+    });
+    assert_success(pending_get->value(), "get retries after rejected reauthentication");
+    assert_eq(fixture.retry_reasons().count(couchbase::retry_reason::socket_closed_while_in_flight),
+              std::size_t{ 1 },
+              "reauth failure records socket_closed_while_in_flight");
+    assert_eq(fixture.retry_reasons().count(couchbase::retry_reason::do_not_retry),
+              std::size_t{ 0 },
+              "reauth failure does not record do_not_retry");
+  }
+}
 } // namespace
 
 auto
@@ -1422,6 +1623,13 @@ tests() -> test_suite
       { CASE(increment_is_not_sent_again_after_an_unexpected_frame), {}, timeout::network },
       { CASE(increment_of_a_closed_connection_is_not_sent_again), {}, timeout::network },
       { CASE(persistent_request_with_the_opcode_of_another_is_not_sent_again),
+        {},
+        timeout::network },
+      { CASE(auth_stale_on_live_session_retries_idempotent_get_with_socket_closed),
+        {},
+        timeout::network },
+      { CASE(bootstrap_timeout_with_pushed_config_retries_buffered_get), {}, timeout::network },
+      { CASE(auth_stale_on_config_poll_and_reauth_failure_retry_in_flight_get),
         {},
         timeout::network },
     },

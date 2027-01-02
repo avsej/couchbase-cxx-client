@@ -562,6 +562,27 @@ a_connection_to_a_removed_node_is_closed_with_the_revision([[maybe_unused]] cont
 }
 
 void
+stop_with_sdk_initiated_and_socket_closed_logs_closed_at_info([[maybe_unused]] context& ctx)
+{
+  utils::fake_kv_node node{};
+  const log_lines log{};
+  connection_fixture connection{ node.port() };
+  connection.bootstrap();
+  connection.expect_lines(log, 1);
+
+  connection.session.stop(retry_reason::socket_closed_while_in_flight,
+                          "node removed",
+                          {},
+                          core::io::session_close_kind::sdk_initiated);
+
+  connection.expect_lines(log, 2);
+  log.expect(1,
+             level::info,
+             { "Closed KV connection to " + node.address() + " (no TLS) for bucket [default]",
+               "s: node removed" });
+}
+
+void
 a_session_that_replaces_a_failed_one_continues_the_attempt_number([[maybe_unused]] context& ctx)
 {
   utils::fake_kv_node node{};
@@ -665,6 +686,7 @@ tests() -> test_suite
         timeout::network },
       { CASE(an_attempt_abandoned_at_shutdown_is_not_logged), {}, timeout::network },
       { CASE(a_connection_to_a_removed_node_is_closed_with_the_revision), {}, timeout::network },
+      { CASE(stop_with_sdk_initiated_and_socket_closed_logs_closed_at_info), {}, timeout::network },
       { CASE(a_session_that_replaces_a_failed_one_continues_the_attempt_number),
         {},
         timeout::network },

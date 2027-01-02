@@ -768,17 +768,21 @@ struct mcbp_command
           return self->report_orphan();
         }
         if (ec == errc::common::request_canceled) {
-          if (!self->request.retries.idempotent() && !allows_non_idempotent_retry(reason)) {
+          if (reason == retry_reason::do_not_retry ||
+              (!self->request.retries.idempotent() && !allows_non_idempotent_retry(reason))) {
             if (msg.header.magic != 0) {
-              // A frame from the server: reported once, whoever claims.
-              self->report_orphan();
+              // Wire frame: invoke_handler() reports an orphan only if another path already claimed
+              // completion.
               return self->invoke_handler(ec, {}, std::move(telemetry_recorder));
             }
-            // The session's own cancellation, on stop: it reports only if it is the completion.
+            // Session cancellation on stop reports an orphan only if it completes the command and
+            // reason is not do_not_retry.
             if ((self->claim_completion() & state_completed) != 0) {
               return;
             }
-            self->report_orphan();
+            if (reason != retry_reason::do_not_retry) {
+              self->report_orphan();
+            }
             return self->complete(ec, {}, true, std::move(telemetry_recorder));
           }
           if (self->completed_before_retry()) {

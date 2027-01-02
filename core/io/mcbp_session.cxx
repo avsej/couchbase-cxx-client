@@ -1006,7 +1006,7 @@ class mcbp_session_impl
                 session_->connection_lost(
                   errc::common::authentication_failure,
                   fmt::format("{} in response to {}", resp.status(), resp.opcode()));
-                session_->stop(retry_reason::do_not_retry);
+                session_->stop(retry_reason::socket_closed_while_in_flight);
                 return;
               } else if (session_->bucket_name_.has_value() &&
                          (resp.status() == key_value_status_code::no_bucket ||
@@ -1072,7 +1072,7 @@ class mcbp_session_impl
                 session_->connection_lost(
                   errc::common::authentication_failure,
                   fmt::format("{} in response to {}", key_value_status_code::auth_stale, opcode));
-                session_->stop(retry_reason::do_not_retry);
+                session_->stop(retry_reason::socket_closed_while_in_flight);
                 return;
               }
 
@@ -1501,7 +1501,7 @@ public:
           self->describe_reauthentication_failure(errc::common::ambiguous_timeout, {}));
         self->retry_backoff_.cancel();
         self->reauth_in_progress_ = false;
-        self->stop(retry_reason::do_not_retry);
+        self->stop(retry_reason::socket_closed_while_in_flight);
       });
       self->initiate_reauthenticate(std::move(req), gen);
     });
@@ -1566,7 +1566,7 @@ public:
           self->connection_lost(ec, self->describe_reauthentication_failure(ec, std::move(msg)));
           self->reauth_deadline_.cancel();
           self->reauth_in_progress_ = false;
-          self->stop(retry_reason::do_not_retry);
+          self->stop(retry_reason::socket_closed_while_in_flight);
           return;
         }
 
@@ -1662,7 +1662,7 @@ public:
           if (auto h = self->take_bootstrap_callback(); h) {
             h(ec, {});
           }
-          self->stop(retry_reason::do_not_retry);
+          self->stop(retry_reason::node_not_available);
         });
         self->initiate_bootstrap();
       });
@@ -1842,18 +1842,25 @@ public:
     }
   }
 
-  // close_reason completes the log line of a connection that is ready. With do_not_retry the line
-  // says that the SDK closed it, with any other reason that it was lost.
+  // close_reason completes the log line of a ready connection. close_kind selects SDK-initiated
+  // close vs unexpected disconnect logging, independent of reason. It also gates unbootstrapped
+  // session reopening on socket_closed_while_in_flight.
   void stop(retry_reason reason,
             std::string close_reason = "no longer needed",
-            utils::movable_function<void()> on_stopped = {})
+            utils::movable_function<void()> on_stopped = {},
+            std::optional<session_close_kind> close_kind = std::nullopt)
   {
     if (stopped_) {
       register_stop_waiter(std::move(on_stopped));
       return;
     }
 
-    if (reason == retry_reason::socket_closed_while_in_flight && !bootstrapped_ && !on_stopped) {
+    const auto effective_close_kind =
+      close_kind.value_or(reason == retry_reason::do_not_retry ? session_close_kind::sdk_initiated
+                                                               : session_close_kind::unexpected);
+
+    if (effective_close_kind == session_close_kind::unexpected &&
+        reason == retry_reason::socket_closed_while_in_flight && !bootstrapped_ && !on_stopped) {
       // Dispatch close through the stream's strand to serialize with any in-flight on_connect
       // that may be reading plain_stream_impl::stream_ concurrently.
       return asio::dispatch(stream_->get_executor(), [self = shared_from_this()]() mutable -> void {
@@ -1919,10 +1926,11 @@ public:
     // Serialize timer cancellation, resolver cancellation, handler teardown, and stream close on
     // the stream strand.
     if (keep_alive) {
+      const bool unexpected = effective_close_kind == session_close_kind::unexpected;
       asio::dispatch(stream_->get_executor(),
-                     [self = keep_alive, reason, why = std::move(close_reason)]() -> void {
+                     [self = keep_alive, unexpected, why = std::move(close_reason)]() -> void {
                        if (self->stage_ == connection_stage::ready) {
-                         self->log_connection_end(reason != retry_reason::do_not_retry, why);
+                         self->log_connection_end(unexpected, why);
                        }
                        self->stage_ = connection_stage::none;
                        ++self->attempt_gen_;
@@ -4156,9 +4164,10 @@ mcbp_session::on_stop(utils::movable_function<void()> handler)
 void
 mcbp_session::stop(retry_reason reason,
                    std::string close_reason,
-                   utils::movable_function<void()> on_stopped)
+                   utils::movable_function<void()> on_stopped,
+                   std::optional<session_close_kind> close_kind)
 {
-  return impl_->stop(reason, std::move(close_reason), std::move(on_stopped));
+  return impl_->stop(reason, std::move(close_reason), std::move(on_stopped), close_kind);
 }
 
 auto

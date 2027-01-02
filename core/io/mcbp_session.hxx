@@ -91,6 +91,11 @@ struct config_fetch_result {
 
 using config_fetch_handler = utils::movable_function<void(config_fetch_result)>;
 
+enum class session_close_kind {
+  unexpected,
+  sdk_initiated,
+};
+
 class mcbp_session
 {
 public:
@@ -191,12 +196,16 @@ public:
   // which the user did not name.
   void enable_missing_network_warning();
   void on_stop(utils::movable_function<void()> handler);
-  // A connection that is ready is logged as closed for close_reason when reason is do_not_retry,
-  // and as lost for close_reason otherwise. When on_stopped is provided, it runs after both
-  // synchronous handler draining and strand-side stream close complete.
+  // A ready connection logs an SDK-initiated close when close_kind is sdk_initiated, and an
+  // unexpected disconnect when close_kind is unexpected. An unbootstrapped session reopens on
+  // socket_closed_while_in_flight only when close_kind is unexpected and on_stopped is empty. When
+  // close_kind is omitted, do_not_retry selects sdk_initiated and every other reason selects
+  // unexpected. When on_stopped is provided, it runs after both synchronous handler draining and
+  // strand-side stream close complete.
   void stop(retry_reason reason,
             std::string close_reason = "no longer needed",
-            utils::movable_function<void()> on_stopped = {});
+            utils::movable_function<void()> on_stopped = {},
+            std::optional<session_close_kind> close_kind = std::nullopt);
   [[nodiscard]] auto index() const -> std::size_t;
   [[nodiscard]] auto has_config() const -> bool;
   [[nodiscard]] auto config() const -> std::optional<topology::configuration>;
