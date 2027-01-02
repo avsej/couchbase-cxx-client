@@ -677,9 +677,16 @@ extract_options(connection_string& connstr)
       parse_non_negative_duration_option(
         connstr.options.app_telemetry_backoff_interval, name, value, connstr.warnings);
     } else if (name == "app_telemetry_ping_interval") {
+      /**
+       * How often the SDK pings the app telemetry collector. Setting to 0 selects the default.
+       */
       parse_non_negative_duration_option(
         connstr.options.app_telemetry_ping_interval, name, value, connstr.warnings);
     } else if (name == "app_telemetry_ping_timeout") {
+      /**
+       * How long the SDK waits for the answer to a ping of the app telemetry collector. Setting to
+       * 0 selects the default.
+       */
       parse_non_negative_duration_option(
         connstr.options.app_telemetry_ping_timeout, name, value, connstr.warnings);
     } else if (name == "preserve_bootstrap_nodes_order") {

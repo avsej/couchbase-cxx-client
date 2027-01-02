@@ -28,6 +28,16 @@
 
 namespace couchbase::core
 {
+namespace
+{
+auto
+positive_or(std::chrono::milliseconds value, std::chrono::milliseconds fallback)
+  -> std::chrono::milliseconds
+{
+  return value > std::chrono::milliseconds::zero() ? value : fallback;
+}
+} // namespace
+
 auto
 cluster_options::default_timeout_for(service_type type) const -> std::chrono::milliseconds
 {
@@ -52,9 +62,20 @@ cluster_options::default_timeout_for(service_type type) const -> std::chrono::mi
 auto
 cluster_options::effective_app_telemetry_backoff_interval() const -> std::chrono::milliseconds
 {
-  return app_telemetry_backoff_interval > std::chrono::milliseconds::zero()
-           ? app_telemetry_backoff_interval
-           : timeout_defaults::app_telemetry_backoff_interval;
+  return positive_or(app_telemetry_backoff_interval,
+                     timeout_defaults::app_telemetry_backoff_interval);
+}
+
+auto
+cluster_options::effective_app_telemetry_ping_interval() const -> std::chrono::milliseconds
+{
+  return positive_or(app_telemetry_ping_interval, timeout_defaults::app_telemetry_ping_interval);
+}
+
+auto
+cluster_options::effective_app_telemetry_ping_timeout() const -> std::chrono::milliseconds
+{
+  return positive_or(app_telemetry_ping_timeout, timeout_defaults::app_telemetry_ping_timeout);
 }
 
 void

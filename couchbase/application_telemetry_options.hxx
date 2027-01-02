@@ -46,7 +46,8 @@ public:
   /**
    * How often the SDK should ping application service telemetry collector.
    *
-   * @param interval ping interval in milliseconds.
+   * @param interval ping interval in milliseconds. A value of zero or below selects
+   * @ref default_ping_interval.
    *
    * @since 1.1.0
    */
@@ -60,7 +61,8 @@ public:
    * How long the SDK should wait for ping response (pong frame) back from application service
    * telemetry collector.
    *
-   * @param timeout ping timeout in milliseconds.
+   * @param timeout ping timeout in milliseconds. A value of zero or below selects
+   * @ref default_ping_timeout.
    *
    * @since 1.1.0
    */

@@ -48,8 +48,10 @@ public:
 
   void apply_profile(std::string_view profile_name);
   [[nodiscard]] std::chrono::milliseconds default_timeout_for(service_type type) const;
-  // A zero or negative app_telemetry_backoff_interval selects the default.
+  // A zero or negative value of the matching option selects its default.
   [[nodiscard]] std::chrono::milliseconds effective_app_telemetry_backoff_interval() const;
+  [[nodiscard]] std::chrono::milliseconds effective_app_telemetry_ping_interval() const;
+  [[nodiscard]] std::chrono::milliseconds effective_app_telemetry_ping_timeout() const;
 
   std::chrono::milliseconds bootstrap_timeout = timeout_defaults::bootstrap_timeout;
   std::chrono::milliseconds resolve_timeout = timeout_defaults::resolve_timeout;

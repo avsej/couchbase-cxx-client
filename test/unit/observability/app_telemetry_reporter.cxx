@@ -85,6 +85,7 @@ struct captured_exchange {
   std::map<std::string, std::string> headers{};
   std::optional<std::uint8_t> telemetry_status{};
   std::optional<std::string> telemetry_report{};
+  std::size_t pings{ 0 };
 };
 
 auto
@@ -159,6 +160,13 @@ public:
   void serve()
   {
     read_handshake();
+  }
+
+  // Answers the first `count` pings and none after them. The collector then requests no telemetry
+  // and reads until the connection ends.
+  void answer_pings(std::size_t count)
+  {
+    pongs_left_ = count;
   }
 
   [[nodiscard]] auto port() const -> std::uint16_t
@@ -310,7 +318,16 @@ private:
       frame_buffer_.erase(frame_buffer_.begin(),
                           frame_buffer_.begin() + static_cast<std::ptrdiff_t>(total_len));
 
-      if (opcode == 0x09U && !telemetry_requested_) {
+      if (opcode == 0x09U) {
+        ++result_.pings;
+        if (pongs_left_.value_or(0) > 0) {
+          --*pongs_left_;
+          static constexpr std::array<std::uint8_t, 2> pong_frame{ 0x8aU, 0x00U };
+          std::error_code ignored;
+          asio::write(socket_, asio::buffer(pong_frame), ignored);
+        }
+      }
+      if (opcode == 0x09U && !telemetry_requested_ && !pongs_left_.has_value()) {
         telemetry_requested_ = true;
         // Unmasked server-to-client binary frame (0x82, len=1) carrying GET_TELEMETRY (0x00).
         static constexpr std::array<std::uint8_t, 3> get_telemetry_frame{
@@ -350,6 +367,7 @@ private:
   std::array<std::uint8_t, 512> read_chunk_{};
   std::vector<std::uint8_t> frame_buffer_{};
   bool telemetry_requested_{ false };
+  std::optional<std::size_t> pongs_left_{};
   captured_exchange& result_;
   std::function<void()> on_complete_;
 };
@@ -2271,6 +2289,80 @@ a_new_revision_with_the_same_endpoints_does_not_restart_the_pass(context& /* ctx
   assert_logged_delay(lines[2], "; retrying in ", 50, 99, "one pass, then the first backoff");
   assert_logged_delay(lines[3], "; retrying in ", 100, 199, "the backoff keeps growing");
 }
+
+void
+a_collector_that_stops_answering_is_dropped_when_pings_outpace_the_timeout(context& /* ctx */)
+{
+  // The answered pings span twice the timeout, so a connection that outlives them was kept by the
+  // answers.
+  for (const std::size_t answered : { 0U, 20U }) {
+    const log_capture logs;
+    captured_exchange result{};
+    asio::io_context io{};
+    couchbase::core::tls_context_provider tls{};
+    telemetry_collector collector{ io, result, {} };
+    collector.answer_pings(answered);
+    collector.accept();
+    auto origin = user_endpoint_origin(collector.port());
+    origin.options().app_telemetry_ping_interval = scaled_budget(50ms);
+    origin.options().app_telemetry_ping_timeout = scaled_budget(500ms);
+    couchbase::core::app_telemetry_reporter reporter{
+      std::make_shared<couchbase::core::app_telemetry_meter>(), origin, io, tls
+    };
+    reporter.update_config(cluster_config_with_collector(18091, "/_p/appTelemetry"));
+
+    const auto disconnected = [&]() {
+      return logs.at(couchbase::core::logger::level::info, "Disconnected from app telemetry");
+    };
+    assert_true(run_until(
+                  io,
+                  [&]() {
+                    return !disconnected().empty();
+                  },
+                  4s),
+                fmt::format("the connection ends after {} answered pings", answered));
+    reporter.stop();
+    assert_contains(disconnected()[0], "server did not respond in time", "the reason");
+    assert_true(result.pings > answered, "the answered pings do not end the connection");
+  }
+}
+
+void
+a_zero_or_negative_ping_interval_and_timeout_select_the_defaults(context& /* ctx */)
+{
+  for (const auto value : { 0ms, -1ms }) {
+    const log_capture logs;
+    captured_exchange result{};
+    asio::io_context io{};
+    couchbase::core::tls_context_provider tls{};
+    telemetry_collector collector{ io, result, {} };
+    collector.answer_pings(0);
+    collector.accept();
+    auto origin = user_endpoint_origin(collector.port());
+    origin.options().app_telemetry_ping_interval = value;
+    origin.options().app_telemetry_ping_timeout = value;
+    couchbase::core::app_telemetry_reporter reporter{
+      std::make_shared<couchbase::core::app_telemetry_meter>(), origin, io, tls
+    };
+    reporter.update_config(cluster_config_with_collector(18091, "/_p/appTelemetry"));
+    assert_true(run_until(
+                  io,
+                  [&]() {
+                    return result.pings > 0;
+                  },
+                  4s),
+                "the first ping");
+    io.restart();
+    io.run_for(100ms);
+    assert_eq(logs.at(couchbase::core::logger::level::info, "Disconnected from").size(),
+              std::size_t{ 0 },
+              fmt::format("a ping_timeout of {} ms does not expire at once", value.count()));
+    assert_eq(result.pings,
+              std::size_t{ 1 },
+              fmt::format("a ping_interval of {} ms does not ping at once", value.count()));
+    reporter.stop();
+  }
+}
 } // namespace
 
 auto
@@ -2335,6 +2427,10 @@ tests() -> test_suite
         timeout::slow },
       { CASE(a_new_revision_with_the_same_endpoints_does_not_restart_the_pass), {}, timeout::slow },
       { CASE(a_timer_of_an_earlier_backoff_does_not_end_a_later_one), {}, timeout::slow },
+      { CASE(a_collector_that_stops_answering_is_dropped_when_pings_outpace_the_timeout),
+        {},
+        timeout::slow },
+      { CASE(a_zero_or_negative_ping_interval_and_timeout_select_the_defaults), {}, timeout::slow },
     },
   };
 }

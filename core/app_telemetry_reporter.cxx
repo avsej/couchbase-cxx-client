@@ -393,21 +393,26 @@ public:
     if (!is_running_) {
       return;
     }
-    ping_timeout_timer_.expires_after(ping_timeout_);
-    ping_timeout_timer_.async_wait([self = shared_from_this()](auto ec) {
-      if (ec == asio::error::operation_aborted) {
-        return;
-      }
-      log_quietly([&] {
-        CB_LOG_DEBUG("app telemetry websocket did not respond in time for ping request.  {}",
-                     tao::json::to_string(tao::json::value{
-                       { "ping_interval", fmt::format("{}", self->ping_interval_) },
-                       { "ping_timeout", fmt::format("{}", self->ping_timeout_) },
-                       { "hostname", self->address_.hostname },
-                     }));
+    // The timeout runs from the first ping after the last pong. Restarting it on every ping would
+    // keep it from expiring when the interval is shorter.
+    if (!awaiting_pong_) {
+      awaiting_pong_ = true;
+      ping_timeout_timer_.expires_after(ping_timeout_);
+      ping_timeout_timer_.async_wait([self = shared_from_this()](auto ec) {
+        if (ec == asio::error::operation_aborted) {
+          return;
+        }
+        log_quietly([&] {
+          CB_LOG_DEBUG("app telemetry websocket did not respond in time for ping request.  {}",
+                       tao::json::to_string(tao::json::value{
+                         { "ping_interval", fmt::format("{}", self->ping_interval_) },
+                         { "ping_timeout", fmt::format("{}", self->ping_timeout_) },
+                         { "hostname", self->address_.hostname },
+                       }));
+        });
+        self->stop_and_error(errc::common::unambiguous_timeout, "server did not respond in time");
       });
-      self->stop_and_error(errc::common::unambiguous_timeout, "server did not respond in time");
-    });
+    }
 
     ping_interval_timer_.expires_after(ping_interval_);
     ping_interval_timer_.async_wait([self = shared_from_this(), &ws](auto ec) {
@@ -488,6 +493,7 @@ public:
   void on_pong(const websocket_codec& /* ws */, gsl::span<std::byte> /* payload */) override
   {
     const std::scoped_lock lock(mutex_);
+    awaiting_pong_ = false;
     ping_timeout_timer_.cancel();
   }
 
@@ -712,11 +718,12 @@ private:
   asio::steady_timer ping_timeout_timer_;
   std::chrono::milliseconds ping_interval_;
   std::chrono::milliseconds ping_timeout_;
+  bool awaiting_pong_{ false };
 
   std::atomic<bool> is_running_{ false };
   std::queue<std::vector<std::byte>> buffers_;
   std::vector<asio::const_buffer> write_buffers_{};
-  // Guards the write queue, the ping timers and reporter_.
+  // Guards the write queue, the ping timers, awaiting_pong_ and reporter_.
   std::mutex mutex_;
   bool is_writing_{ false };
   std::array<std::byte, 1024> read_buffer_{};
@@ -815,14 +822,15 @@ public:
       if (origin_.options().app_telemetry_endpoint.empty()) {
         credentials = origin_.credentials();
       }
-      websocket_session_ = websocket_session::start(ctx_,
-                                                    address,
-                                                    std::move(credentials),
-                                                    std::move(stream),
-                                                    meter_,
-                                                    shared_from_this(),
-                                                    origin_.options().app_telemetry_ping_interval,
-                                                    origin_.options().app_telemetry_ping_timeout);
+      websocket_session_ =
+        websocket_session::start(ctx_,
+                                 address,
+                                 std::move(credentials),
+                                 std::move(stream),
+                                 meter_,
+                                 shared_from_this(),
+                                 origin_.options().effective_app_telemetry_ping_interval(),
+                                 origin_.options().effective_app_telemetry_ping_timeout());
       apply_backoff_ = false;
     }
     log_quietly([&] {
