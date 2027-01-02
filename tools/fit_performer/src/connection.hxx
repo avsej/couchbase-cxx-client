@@ -45,6 +45,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <condition_variable>
 #include <cstdlib>
 #include <filesystem>
@@ -289,15 +290,17 @@ public:
             .count());
       }
       spdlog::info("Using connection string `{}`.", address);
+      // FIT tests time out after 60 seconds by default, and some expect the connect to fail.
+      const auto give_up_at = std::chrono::steady_clock::now() + std::chrono::seconds(30);
       for (int i = 0; i < 10 && !cluster_; i++) {
         // For SDK versions where the asio context is not exposed, the IO context created in the
         // performer is only used to fire hook actions.
         auto [err, cluster] = couchbase::cluster::connect(address, options).get();
         if (err) {
-          spdlog::error(
-            "Error #{} opening cluster, will sleep for 5 seconds and try again.  Error is {}",
-            i,
-            err.ec().message());
+          spdlog::error("Error #{} opening cluster: {}", i, err.ec().message());
+          if (std::chrono::steady_clock::now() + std::chrono::seconds(5) >= give_up_at) {
+            break;
+          }
           std::this_thread::sleep_for(std::chrono::seconds(5));
         } else {
           cluster_ = std::make_shared<couchbase::cluster>(std::move(cluster));
