@@ -33,6 +33,7 @@
 #include "core/origin.hxx"
 #include "core/topology/configuration.hxx"
 
+#include <asio/executor_work_guard.hpp>
 #include <asio/io_context.hpp>
 #include <asio/ip/tcp.hpp>
 #include <asio/post.hpp>
@@ -369,6 +370,13 @@ public:
     fail_gcccp_bootstraps_ = fail;
   }
 
+  // SELECT_BUCKET gets no_access, as on a node that does not have the bucket yet.
+  void set_reject_bucket_selections(bool reject)
+  {
+    const std::scoped_lock lock(mutex_);
+    reject_bucket_selections_ = reject;
+  }
+
   void set_hold_bucket_bootstrap(std::string bucket_name, bool hold)
   {
     const std::scoped_lock lock(mutex_);
@@ -463,6 +471,26 @@ public:
     });
   }
 
+  // Drops all connections and refuses new ones until accept_connections(). The port stays bound.
+  void refuse_connections()
+  {
+    asio::post(io_, [this]() {
+      acceptor_.close();
+      acceptor_.open(asio::ip::tcp::v4());
+      acceptor_.set_option(asio::ip::tcp::acceptor::reuse_address(true));
+      acceptor_.bind({ asio::ip::address_v4::loopback(), port_ });
+    });
+    drop_active_connections();
+  }
+
+  void accept_connections()
+  {
+    asio::post(io_, [this]() {
+      acceptor_.listen();
+      do_accept();
+    });
+  }
+
   void drop_active_connections()
   {
     asio::post(io_, [this]() {
@@ -511,6 +539,11 @@ public:
     const std::scoped_lock lock(mutex_);
     const auto it = bucket_poll_counts_.find(bucket_name);
     return it != bucket_poll_counts_.end() ? it->second : 0;
+  }
+
+  [[nodiscard]] auto bucket_selections() const -> std::size_t
+  {
+    return bucket_selections_.load(std::memory_order_acquire);
   }
 
   [[nodiscard]] auto failed_gcccp_bootstraps() const -> std::size_t
@@ -679,6 +712,20 @@ private:
       if (keylen > 0 && body.size() >= keylen) {
         conn->bucket_name.assign(reinterpret_cast<const char*>(body.data()), keylen);
       }
+      bool reject{ false };
+      {
+        const std::scoped_lock lock(mutex_);
+        reject = reject_bucket_selections_;
+      }
+      bucket_selections_.fetch_add(1, std::memory_order_acq_rel);
+      if (reject) {
+        send_mcbp_resp(
+          *sock,
+          opcode,
+          static_cast<std::uint16_t>(couchbase::core::key_value_status_code::no_access),
+          opaque);
+        return true; // the requests after it must not count as a bootstrap of the bucket
+      }
       send_mcbp_resp(*sock, opcode, 0, opaque);
     } else if (opcode == 0x0a) { // noop
       send_mcbp_resp(*sock, opcode, 0, opaque);
@@ -763,6 +810,8 @@ private:
   }
 
   asio::io_context io_{};
+  // A node that refuses connections has no other work.
+  asio::executor_work_guard<asio::io_context::executor_type> work_{ io_.get_executor() };
   asio::ip::tcp::acceptor acceptor_;
   std::uint16_t port_;
   std::atomic_bool stopped_{ false };
@@ -774,6 +823,7 @@ private:
   std::atomic<std::size_t> accepted_{ 0 };
   std::atomic<std::size_t> bucket_bootstrap_waiting_{ 0 };
   std::atomic<std::size_t> failed_gcccp_bootstraps_{ 0 };
+  std::atomic<std::size_t> bucket_selections_{ 0 };
   std::atomic<std::size_t> gcccp_bootstraps_succeeded_{ 0 };
   mutable std::mutex mutex_{};
   std::vector<std::uint16_t> supported_hello_features_{};
@@ -785,6 +835,7 @@ private:
   std::map<std::string, std::string> bucket_poll_json_{};
   std::map<std::string, std::size_t> bucket_poll_counts_{};
   bool fail_gcccp_bootstraps_{ false };
+  bool reject_bucket_selections_{ false };
   std::set<std::string> held_buckets_{};
   std::vector<pending_bootstrap> held_bucket_bootstraps_{};
   std::vector<std::vector<std::uint8_t>> recorded_gcccp_poll_extras_{};
@@ -1808,7 +1859,8 @@ class moved_cluster
 public:
   explicit moved_cluster(couchbase::core::cluster_options options,
                          bool with_open_bucket = false,
-                         bool with_gcccp = true)
+                         bool with_gcccp = true,
+                         bool keep_nodes_order = true)
   {
     old_node_.set_non_gcccp_mode(!with_gcccp);
     new_node.set_non_gcccp_mode(!with_gcccp);
@@ -1835,7 +1887,7 @@ public:
 
     options.enable_tls = false;
     options.enable_dns_srv = true;
-    options.preserve_bootstrap_nodes_order = true;
+    options.preserve_bootstrap_nodes_order = keep_nodes_order;
     options.connect_timeout = scaled_budget(2s);
     options.config_poll_interval = 50ms;
     options.config_poll_floor = 50ms;
@@ -1870,6 +1922,21 @@ public:
   void stop_old_node()
   {
     old_node_.stop();
+  }
+
+  void pause_old_node()
+  {
+    old_node_.refuse_connections();
+  }
+
+  void resume_old_node()
+  {
+    old_node_.accept_connections();
+  }
+
+  [[nodiscard]] auto old_node_bucket_polls() const -> std::size_t
+  {
+    return old_node_.bucket_poll_count("default");
   }
 
   [[nodiscard]] auto recovered() const -> bool
@@ -2065,6 +2132,336 @@ srv_refresh_with_the_same_nodes_replaces_a_failed_rebootstrap([[maybe_unused]] c
 }
 
 void
+check_bucket_recovers(moved_cluster& cluster)
+{
+  assert_true(wait_until(
+                [&]() {
+                  return cluster.new_node.bucket_poll_count("default") >= 1;
+                },
+                8s),
+              "the bucket applies the config of the new node without another DNS SRV refresh");
+}
+
+void
+bucket_recovers_after_the_new_node_did_not_have_it_yet([[maybe_unused]] context& ctx)
+{
+  moved_cluster cluster{ {}, /* with_open_bucket */ true };
+  cluster.new_node.set_reject_bucket_selections(true);
+  cluster.new_node.start();
+
+  cluster.set_srv_ports({ cluster.new_node.port() });
+  cluster.stop_old_node();
+  assert_true(wait_until(
+                [&]() {
+                  return cluster.recovered() && cluster.new_node.bucket_selections() >= 1;
+                },
+                5s),
+              "the cluster recovers and the bucket is refused");
+  cluster.new_node.set_reject_bucket_selections(false);
+  check_bucket_recovers(cluster);
+}
+
+void
+bucket_recovers_after_its_rebootstrap_timed_out([[maybe_unused]] context& ctx)
+{
+  couchbase::core::cluster_options options{};
+  options.bootstrap_timeout = scaled_budget(500ms);
+  moved_cluster cluster{ options, /* with_open_bucket */ true };
+  cluster.new_node.set_hold_bucket_bootstrap("default", true);
+  cluster.new_node.start();
+
+  cluster.set_srv_ports({ cluster.new_node.port() });
+  cluster.stop_old_node();
+  assert_true(wait_until(
+                [&]() {
+                  return cluster.recovered() && cluster.new_node.bucket_bootstrap_waiting() >= 1;
+                },
+                5s),
+              "the cluster recovers and the bucket waits");
+  std::this_thread::sleep_for(scaled_budget(700ms));
+  cluster.new_node.set_hold_bucket_bootstrap("default", false);
+  check_bucket_recovers(cluster);
+}
+
+void
+bucket_recovers_after_a_config_without_a_vbucket_map([[maybe_unused]] context& ctx)
+{
+  moved_cluster cluster{ {}, /* with_open_bucket */ true };
+  const auto config = make_bucket_config_json(
+    1, cluster.new_node.port(), 18093, "default", "new-cluster", "uuid-new", false);
+  auto config_without_map = config;
+  const std::string_view map{ R"("vBucketMap":[[0]])" };
+  config_without_map.replace(config_without_map.find(map), map.size(), R"("vBucketMap":null)");
+  cluster.new_node.set_bucket_bootstrap_config("default", config_without_map);
+  cluster.new_node.start();
+
+  cluster.set_srv_ports({ cluster.new_node.port() });
+  cluster.stop_old_node();
+  assert_true(wait_until(
+                [&]() {
+                  return cluster.new_node.bucket_selections() >= 2;
+                },
+                10s),
+              "the bucket tries the new node again");
+  cluster.new_node.set_bucket_bootstrap_config("default", config);
+  check_bucket_recovers(cluster);
+}
+
+void
+bucket_recovers_when_the_first_node_never_has_it([[maybe_unused]] context& ctx)
+{
+  loopback_kv_node node_without_bucket{};
+  node_without_bucket.set_supported_hello_features({ 0x001d, 0x001f });
+  node_without_bucket.set_fail_gcccp_bootstraps(true);
+  node_without_bucket.set_reject_bucket_selections(true);
+  node_without_bucket.start();
+  moved_cluster cluster{ {}, /* with_open_bucket */ true };
+  cluster.new_node.start();
+
+  cluster.set_srv_ports({ node_without_bucket.port(), cluster.new_node.port() });
+  cluster.stop_old_node();
+  check_bucket_recovers(cluster);
+  assert_eq(
+    node_without_bucket.bucket_selections(), std::size_t{ 1 }, "bucket logins at the first node");
+}
+
+// By default the SDK shuffles the nodes of a bootstrap. The retries must still try each node once
+// before any node again. Without GCCCP the bucket gets every node that DNS SRV returned.
+void
+bucket_tries_every_node_before_it_repeats_one([[maybe_unused]] context& ctx)
+{
+  std::array<loopback_kv_node, 6> nodes{};
+  std::vector<std::uint16_t> ports{};
+  for (auto& node : nodes) {
+    node.set_supported_hello_features({ 0x001d, 0x001f });
+    node.set_non_gcccp_mode(true);
+    node.set_reject_bucket_selections(true);
+    node.start();
+    ports.push_back(node.port());
+  }
+  couchbase::core::cluster_options options{};
+  options.key_value_timeout = scaled_budget(2500ms); // one node for each attempt
+  moved_cluster cluster{
+    options, /* with_open_bucket */ true, /* with_gcccp */ false, /* keep_nodes_order */ false
+  };
+
+  cluster.set_srv_ports(ports);
+  cluster.stop_old_node();
+  assert_true(wait_until(
+                [&]() {
+                  std::size_t logins{ 0 };
+                  for (const auto& node : nodes) {
+                    logins += node.bucket_selections();
+                  }
+                  return logins >= nodes.size();
+                },
+                15s),
+              "the bucket makes one attempt for each node");
+  for (const auto& node : nodes) {
+    assert_eq(node.bucket_selections(), std::size_t{ 1 }, "bucket logins at each node");
+  }
+}
+
+// The longest delay before a retry is 8 s. The test time multiplier does not change it.
+void
+check_no_more_bucket_logins(const loopback_kv_node& node, std::string_view message)
+{
+  std::this_thread::sleep_for(2s); // for an attempt in flight
+  const auto before = node.bucket_selections();
+  const auto deadline = std::chrono::steady_clock::now() + 9s;
+  while (node.bucket_selections() == before && std::chrono::steady_clock::now() < deadline) {
+    std::this_thread::sleep_for(5ms);
+  }
+  assert_eq(node.bucket_selections(), before, message);
+}
+
+void
+bucket_stops_its_rebootstrap_when_the_old_node_returns([[maybe_unused]] context& ctx)
+{
+  moved_cluster cluster{ {}, /* with_open_bucket */ true };
+  cluster.new_node.set_reject_bucket_selections(true);
+  cluster.new_node.start();
+
+  cluster.set_srv_ports({ cluster.new_node.port() });
+  cluster.pause_old_node();
+  assert_true(wait_until(
+                [&]() {
+                  return cluster.new_node.bucket_selections() >= 2;
+                },
+                10s),
+              "the bucket tries the new node again");
+  const auto polls = cluster.old_node_bucket_polls();
+  cluster.resume_old_node();
+  assert_true(wait_until(
+                [&]() {
+                  return cluster.old_node_bucket_polls() > polls;
+                },
+                15s),
+              "the bucket connects to the old node again");
+  check_no_more_bucket_logins(cluster.new_node, "bucket logins at the new node");
+}
+
+// The old node returns while an attempt waits for the config of the new node.
+void
+bucket_keeps_the_old_node_that_returned_during_an_attempt([[maybe_unused]] context& ctx)
+{
+  moved_cluster cluster{ options_for_refresh_during_rebootstrap(), /* with_open_bucket */ true };
+  cluster.new_node.set_reject_bucket_selections(true);
+  cluster.new_node.start();
+
+  cluster.set_srv_ports({ cluster.new_node.port() });
+  cluster.pause_old_node();
+  assert_true(wait_until(
+                [&]() {
+                  return cluster.new_node.bucket_selections() >= 1;
+                },
+                10s),
+              "the first attempt fails");
+  cluster.new_node.set_hold_bucket_bootstrap("default", true);
+  cluster.new_node.set_reject_bucket_selections(false);
+  assert_true(wait_until(
+                [&]() {
+                  return cluster.new_node.bucket_bootstrap_waiting() >= 1;
+                },
+                10s),
+              "a retry waits for the config of the new node");
+  const auto polls = cluster.old_node_bucket_polls();
+  cluster.resume_old_node();
+  assert_true(wait_until(
+                [&]() {
+                  return cluster.old_node_bucket_polls() > polls;
+                },
+                10s),
+              "the bucket connects to the old node again");
+  cluster.new_node.release_bucket_bootstraps("default");
+  static_cast<void>(wait_until(
+    [&]() {
+      return cluster.new_node.bucket_poll_count("default") > 0;
+    },
+    2s));
+  assert_eq(cluster.new_node.bucket_poll_count("default"),
+            std::size_t{ 0 },
+            "the bucket applies the config of the retry");
+}
+
+void
+srv_refresh_with_other_nodes_replaces_the_running_bucket_rebootstrap([[maybe_unused]] context& ctx)
+{
+  loopback_kv_node slow_node{};
+  slow_node.set_supported_hello_features({ 0x001d, 0x001f });
+  slow_node.set_fail_gcccp_bootstraps(true);
+  slow_node.set_hold_bucket_bootstrap("default", true);
+  slow_node.start();
+  moved_cluster cluster{ options_for_refresh_during_rebootstrap(),
+                         /* with_open_bucket */ true,
+                         /* with_gcccp */ false };
+  cluster.new_node.start();
+
+  cluster.set_srv_ports({ slow_node.port() });
+  cluster.stop_old_node();
+  assert_true(wait_until(
+                [&]() {
+                  return slow_node.bucket_bootstrap_waiting() >= 1;
+                },
+                5s),
+              "the bucket rebootstrap starts at the slow node");
+  cluster.set_srv_ports({ cluster.new_node.port() });
+  assert_true(wait_until(
+                [&]() {
+                  return cluster.new_node.bucket_poll_count("default") >= 1;
+                },
+                20s),
+              "the bucket applies the config of the new node");
+  check_no_more_bucket_logins(cluster.new_node, "bucket logins after the replaced attempt ended");
+  assert_eq(
+    cluster.new_node.bucket_selections(), std::size_t{ 1 }, "bucket logins at the new node");
+}
+
+void
+closing_the_cluster_between_bucket_rebootstraps_ends_them([[maybe_unused]] context& ctx)
+{
+  moved_cluster cluster{ {}, /* with_open_bucket */ true };
+  cluster.new_node.set_reject_bucket_selections(true);
+  cluster.new_node.start();
+
+  cluster.set_srv_ports({ cluster.new_node.port() });
+  cluster.stop_old_node();
+  assert_true(wait_until(
+                [&]() {
+                  return cluster.new_node.bucket_selections() >= 5;
+                },
+                10s),
+              "the bucket tries the new node again");
+  assert_true(cluster.close().wait_for(scaled_budget(2s)) == std::future_status::ready,
+              "the cluster closes before the next attempt");
+  const auto logins = cluster.new_node.bucket_selections();
+  check_no_more_bucket_logins(cluster.new_node, "bucket logins after the close");
+  assert_eq(cluster.new_node.bucket_selections(), logins, "bucket logins right after the close");
+}
+
+void
+closing_the_cluster_during_a_bucket_rebootstrap_completes([[maybe_unused]] context& ctx)
+{
+  moved_cluster cluster{ options_for_refresh_during_rebootstrap(), /* with_open_bucket */ true };
+  cluster.new_node.set_hold_bucket_bootstrap("default", true);
+  cluster.new_node.start();
+
+  cluster.set_srv_ports({ cluster.new_node.port() });
+  cluster.stop_old_node();
+  assert_true(wait_until(
+                [&]() {
+                  return cluster.new_node.bucket_bootstrap_waiting() >= 1;
+                },
+                10s),
+              "the bucket rebootstrap waits for the config of the new node");
+  assert_true(cluster.close().wait_for(scaled_budget(2s)) == std::future_status::ready,
+              "the cluster closes before the bucket rebootstrap ends");
+  check_no_more_bucket_logins(cluster.new_node, "bucket logins after the close");
+  assert_eq(
+    cluster.new_node.bucket_selections(), std::size_t{ 1 }, "bucket logins at the new node");
+}
+
+// The cluster rebootstrap fails at the first node, and the bucket rebootstrap goes on through the
+// list. An error more than 10 s later triggers the refresh, which fails the same way.
+void
+srv_refresh_with_the_same_nodes_keeps_the_running_bucket_rebootstrap([[maybe_unused]] context& ctx)
+{
+  loopback_kv_node slow_node{};
+  slow_node.set_supported_hello_features({ 0x001d, 0x001f });
+  slow_node.set_fail_gcccp_bootstraps(true);
+  slow_node.set_hold_bucket_bootstrap("default", true);
+  slow_node.start();
+  const refusing_port refusing{};
+  moved_cluster cluster{ options_for_refresh_during_rebootstrap(),
+                         /* with_open_bucket */ true,
+                         /* with_gcccp */ false };
+  cluster.new_node.hold_connections();
+  cluster.new_node.start();
+
+  cluster.set_srv_ports({ slow_node.port(), refusing.port(), cluster.new_node.port() });
+  cluster.stop_old_node();
+  assert_true(wait_until(
+                [&]() {
+                  return slow_node.bucket_bootstrap_waiting() >= 1;
+                },
+                5s),
+              "the bucket rebootstrap starts at the slow node");
+  assert_true(wait_until(
+                [&]() {
+                  return slow_node.failed_gcccp_bootstraps() >= 2;
+                },
+                20s),
+              "the refresh starts another cluster rebootstrap");
+  // For a login of the bucket. Not scaled: after the login limit at each node, the bucket starts
+  // the list again.
+  std::this_thread::sleep_for(2s);
+  assert_eq(
+    slow_node.bucket_bootstrap_waiting(), std::size_t{ 1 }, "bucket logins at the slow node");
+  cluster.new_node.release_connections();
+  check_bucket_recovers(cluster);
+}
+
+void
 closing_the_cluster_during_a_rebootstrap_completes([[maybe_unused]] context& ctx)
 {
   loopback_kv_node silent_node{};
@@ -2113,6 +2510,17 @@ tests() -> test_suite
       { CASE(srv_refresh_with_an_added_node_replaces_the_running_rebootstrap), {}, 40s },
       { CASE(srv_refresh_with_none_of_the_nodes_replaces_the_running_rebootstrap), {}, 40s },
       { CASE(srv_refresh_with_the_same_nodes_replaces_a_failed_rebootstrap), {}, 50s },
+      { CASE(bucket_recovers_after_the_new_node_did_not_have_it_yet), {}, 30s },
+      { CASE(bucket_recovers_after_its_rebootstrap_timed_out), {}, 30s },
+      { CASE(bucket_recovers_after_a_config_without_a_vbucket_map), {}, 30s },
+      { CASE(bucket_recovers_when_the_first_node_never_has_it), {}, 30s },
+      { CASE(bucket_tries_every_node_before_it_repeats_one), {}, 30s },
+      { CASE(bucket_stops_its_rebootstrap_when_the_old_node_returns), {}, 50s },
+      { CASE(bucket_keeps_the_old_node_that_returned_during_an_attempt), {}, 50s },
+      { CASE(srv_refresh_with_other_nodes_replaces_the_running_bucket_rebootstrap), {}, 50s },
+      { CASE(closing_the_cluster_between_bucket_rebootstraps_ends_them), {}, 40s },
+      { CASE(closing_the_cluster_during_a_bucket_rebootstrap_completes), {}, 40s },
+      { CASE(srv_refresh_with_the_same_nodes_keeps_the_running_bucket_rebootstrap), {}, 50s },
       { CASE(closing_the_cluster_during_a_rebootstrap_completes), {}, 10s },
       { CASE(concurrent_rebootstrap_and_credential_updates_are_race_and_deadlock_free),
         {},

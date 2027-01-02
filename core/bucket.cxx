@@ -50,6 +50,7 @@
 #include "core/utils/movable_function.hxx"
 #include "dispatcher.hxx"
 #include "impl/bootstrap_state_listener.hxx"
+#include "impl/dns_srv_tracker.hxx"
 #include "mcbp/operation_queue.hxx"
 #include "mcbp/queue_request.hxx"
 #include "mcbp/queue_response.hxx"
@@ -173,6 +174,7 @@ public:
     , heartbeat_timer_(ctx_)
     , push_coordinator_(ctx_)
     , restart_timer_(ctx_)
+    , rebootstrap_retry_timer_(ctx_)
   {
   }
 
@@ -1204,46 +1206,59 @@ public:
     if (closed_ || seeds.empty()) {
       return;
     }
-    std::optional<io::mcbp_session> session_opt{};
-    std::optional<io::mcbp_session> previous{};
-    std::uint64_t generation{ 0 };
-    {
-      const std::scoped_lock lock(sessions_mutex_);
-      if (closed_ || bootstrapping_session_.has_value()) {
-        return;
-      }
-      origin seed_origin = origin_;
-      seed_origin.set_nodes(seeds);
-      session_opt.emplace(seed_origin.options().enable_tls
-                            ? io::mcbp_session(client_id_,
-                                               {},
-                                               ctx_,
-                                               tls_,
-                                               seed_origin,
-                                               session_state_listener_,
-                                               name_,
-                                               known_features_,
-                                               stats_collector_)
-                            : io::mcbp_session(client_id_,
-                                               {},
-                                               ctx_,
-                                               seed_origin,
-                                               session_state_listener_,
-                                               name_,
-                                               known_features_,
-                                               stats_collector_));
-      generation = ++rebootstrap_generation_;
-      previous = std::exchange(rebootstrap_session_, *session_opt);
+    std::unique_lock lock(sessions_mutex_);
+    if (closed_ || bootstrapping_session_.has_value()) {
+      return;
     }
+    // A running rebootstrap to the same nodes keeps its progress.
+    if (rebootstrap_session_.has_value() && impl::same_nodes(seeds, rebootstrap_seeds_)) {
+      return;
+    }
+    rebootstrap_seeds_ = seeds;
+    rebootstrap_retries_ = 0;
+    rebootstrap_session_bootstrap_seq_ = session_bootstrap_seq_;
+    start_rebootstrap(std::move(lock));
+  }
+
+  // Connects to rebootstrap_seeds_. `lock` holds sessions_mutex_.
+  void start_rebootstrap(std::unique_lock<std::shared_mutex> lock)
+  {
+    rebootstrap_retry_timer_.cancel();
+    origin seed_origin = origin_;
+    if (rebootstrap_retries_ > 0) {
+      // A shuffle could put the failed node first again.
+      seed_origin.options().preserve_bootstrap_nodes_order = true;
+    }
+    seed_origin.set_nodes(rebootstrap_seeds_);
+    io::mcbp_session session = seed_origin.options().enable_tls
+                                 ? io::mcbp_session(client_id_,
+                                                    {},
+                                                    ctx_,
+                                                    tls_,
+                                                    seed_origin,
+                                                    session_state_listener_,
+                                                    name_,
+                                                    known_features_,
+                                                    stats_collector_)
+                                 : io::mcbp_session(client_id_,
+                                                    {},
+                                                    ctx_,
+                                                    seed_origin,
+                                                    session_state_listener_,
+                                                    name_,
+                                                    known_features_,
+                                                    stats_collector_);
+    const auto generation = ++rebootstrap_generation_;
+    auto previous = std::exchange(rebootstrap_session_, session);
+    lock.unlock();
     if (previous) {
       previous->stop(retry_reason::do_not_retry);
     }
-    auto session = std::move(*session_opt);
     session.bootstrap([self = shared_from_this(), session, generation](
                         std::error_code ec, topology::configuration cfg) mutable {
       bool left_for_close{ false };
       {
-        const std::scoped_lock lock(self->sessions_mutex_);
+        const std::scoped_lock inner_lock(self->sessions_mutex_);
         if (self->rebootstrap_session_ && self->rebootstrap_session_->id() == session.id()) {
           if (self->closed_) {
             left_for_close = true;
@@ -1256,7 +1271,9 @@ public:
         return;
       }
       if (const bool closed = self->closed_; ec || closed) {
-        session.stop(retry_reason::do_not_retry, closed ? "bucket closed" : "no longer needed");
+        const auto failed_address = session.bootstrap_address();
+        session.stop(retry_reason::do_not_retry, closed ? "bucket closed" : "rebootstrap failed");
+        self->retry_rebootstrap_later(generation, failed_address);
         return;
       }
       const bool missing_vbmap =
@@ -1270,7 +1287,9 @@ public:
           R"({} rebootstrap received bucket="{}" config without a vbucket map, ignoring)",
           session.log_prefix(),
           logger::metadata(self->name_));
+        const auto failed_address = session.bootstrap_address();
         session.stop(retry_reason::node_not_available, "configuration without a vbucket map");
+        self->retry_rebootstrap_later(generation, failed_address);
         return;
       }
       if (!self->apply_config(std::move(cfg), std::move(session), generation)) {
@@ -1279,6 +1298,47 @@ public:
       self->drain_deferred_queue({});
       self->start_config_polling();
     });
+  }
+
+  // Whether the rebootstrap of `generation` is the latest one and no other session of the bucket
+  // has connected since its nodes arrived. Used under sessions_mutex_.
+  [[nodiscard]] auto needs_rebootstrap_locked(std::uint64_t generation) const -> bool
+  {
+    return !closed_ && generation == rebootstrap_generation_ &&
+           session_bootstrap_seq_ == rebootstrap_session_bootstrap_seq_;
+  }
+
+  void retry_rebootstrap_later(std::uint64_t generation, const std::string& failed_address)
+  {
+    std::unique_lock lock(sessions_mutex_);
+    if (!needs_rebootstrap_locked(generation)) {
+      return;
+    }
+    // The next attempt starts at another node, so a node without the bucket does not block the
+    // rest.
+    if (auto failed = std::find_if(rebootstrap_seeds_.begin(),
+                                   rebootstrap_seeds_.end(),
+                                   [&failed_address](const auto& node) {
+                                     return fmt::format("{}:{}", node.first, node.second) ==
+                                            failed_address;
+                                   });
+        failed != rebootstrap_seeds_.end()) {
+      std::rotate(failed, std::next(failed), rebootstrap_seeds_.end());
+    }
+    const auto delay = io::kv_reconnect_backoff(rebootstrap_retries_++);
+    rebootstrap_retry_timer_.expires_after(delay);
+    rebootstrap_retry_timer_.async_wait(
+      [self = shared_from_this(), generation](std::error_code ec) {
+        if (ec == asio::error::operation_aborted) {
+          return;
+        }
+        std::unique_lock retry_lock(self->sessions_mutex_);
+        if (self->needs_rebootstrap_locked(generation)) {
+          self->start_rebootstrap(std::move(retry_lock));
+        }
+      });
+    lock.unlock();
+    CB_LOG_DEBUG("{} rebootstrap failed, next attempt in {}ms", log_prefix_, delay.count());
   }
 
   void with_configuration(
@@ -2097,6 +2157,7 @@ public:
       const std::scoped_lock lock(sessions_mutex_);
       std::swap(old_sessions, sessions_);
       restart_timer_.cancel();
+      rebootstrap_retry_timer_.cancel();
       std::swap(bootstrapping_session, bootstrapping_session_);
       std::swap(rebootstrap_session, rebootstrap_session_);
     }
@@ -2219,8 +2280,11 @@ public:
       // One read for the whole section. A close() that sets closed_ after this read swaps sessions_
       // only once the section releases sessions_mutex_, and stops them with "bucket closed".
       const bool closed = closed_;
+      // The forced config of a retry must not replace the config of a session that is connected.
+      const bool connected =
+        rebootstrap_retries_ > 0 && session_bootstrap_seq_ != rebootstrap_session_bootstrap_seq_;
       if (recovered_generation.has_value() &&
-          (closed || *recovered_generation != rebootstrap_generation_)) {
+          (closed || *recovered_generation != rebootstrap_generation_ || connected)) {
         superseded = true;
         bucket_closed = closed;
         if (recovered_session) {
@@ -2928,6 +2992,8 @@ private:
   io::reconnect_schedule reconnect_schedule_{ io::kv_reconnect_backoff, io::kv_stable_session_age };
   // Calls restart_sessions() when the earliest not_before passes. Used under sessions_mutex_.
   asio::steady_timer restart_timer_;
+  // Starts the next attempt of a failed rebootstrap. Used under sessions_mutex_.
+  asio::steady_timer rebootstrap_retry_timer_;
 
   std::atomic_bool closed_{ false };
   std::atomic_bool configured_{ false };
@@ -2966,6 +3032,11 @@ private:
   std::optional<io::mcbp_session> bootstrapping_session_{};
   std::optional<io::mcbp_session> rebootstrap_session_{};
   std::uint64_t rebootstrap_generation_{ 0 };
+  // The nodes of the latest rebootstrap, and its failed attempts. Guarded by sessions_mutex_.
+  origin::node_list rebootstrap_seeds_{};
+  std::size_t rebootstrap_retries_{ 0 };
+  // session_bootstrap_seq_ when rebootstrap_seeds_ arrived. Guarded by sessions_mutex_.
+  std::uint64_t rebootstrap_session_bootstrap_seq_{ 0 };
   std::uint64_t rollback_generation_{ 0 };
   mutable std::shared_mutex sessions_mutex_{};
   std::atomic_size_t round_robin_next_{ 0 };
